@@ -45,7 +45,8 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for file in */Dockerfile; do docker push "ghcr.io/toufik98/musees-en-regard-${file%/*}:$TAG"; done
+          # Le premier envoi vers un paquet neuf peut être refusé : un second essai.
+          for file in */Dockerfile; do image="ghcr.io/toufik98/musees-en-regard-${file%/*}:$TAG"; docker push "$image" || { sleep 20; docker push "$image"; }; done
 
   deploy:
     needs: publish
