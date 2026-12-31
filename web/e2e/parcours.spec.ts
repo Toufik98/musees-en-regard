@@ -74,7 +74,7 @@ test("C3 : Dinan, un total à 0 ou une ligne absente sont des cadres vides", asy
     await year(page, y).click();
     await expect(year(page, y).locator(".b .void")).toHaveCount(1);
     await expect(right(page)).toContainText("Sans donnée");
-    await expect(right(page)).toContainText("Le fichier ne dit pas pourquoi.");
+    await expect(right(page)).toContainText("Ces chiffres ne disent pas pourquoi.");
   }
   await year(page, 2019).click();
   await expect(right(page)).toContainText(/19\s080/);

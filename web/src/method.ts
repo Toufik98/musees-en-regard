@@ -34,7 +34,7 @@ ${items([
   ])}
 <h2>Comment lire une année</h2>
 ${items([
-    "<strong>Cadre vide, « Sans donnée ».</strong> Le total est absent ou vaut 0 dans le fichier. Un 0 a plusieurs sens possibles : pas de réponse, musée fermé, ou entrées comptées sur une autre ligne. Le fichier ne dit pas lequel.",
+    "<strong>Cadre vide, « Sans donnée ».</strong> Le total est absent ou vaut 0 dans le fichier. Un 0 a plusieurs sens possibles : pas de réponse, musée fermé, ou entrées comptées sur une autre ligne. Ces chiffres ne disent pas lequel.",
     `<strong>Codes du classeur 2001-2016.</strong> Pour 2014 à 2016 seulement, un second fichier porte parfois « F » (fermé) ou « NC » (non communiqué). Nous citons ces deux codes, sans en faire l'explication de l'année vide.`,
     "<strong>Total incohérent.</strong> Gratuit et payant ne font pas le total. L'année n'est pas affichée, et rien n'est corrigé.",
     "<strong>Deux déclarations.</strong> Deux lignes différentes ou répétées la même année. Aucune n'est choisie.",
@@ -86,7 +86,7 @@ ${items([
   ])}
 <h2>How to read a year</h2>
 ${items([
-    "<strong>Empty frame, “No data”.</strong> The total is missing or is 0 in the file. A 0 can mean several things: no answer, a closed museum, or admissions counted on another row. The file does not say which.",
+    "<strong>Empty frame, “No data”.</strong> The total is missing or is 0 in the file. A 0 can mean several things: no answer, a closed museum, or admissions counted on another row. These figures do not say which.",
     "<strong>Codes in the 2001-2016 workbook.</strong> For 2014 to 2016 only, a second file sometimes has “F” (closed) or “NC” (not communicated). We quote both codes, without using them to explain the empty year.",
     "<strong>Total mismatch.</strong> Free and paid do not add up to the total. The year is not shown, and nothing is corrected.",
     "<strong>Two entries.</strong> Two rows for the same year, different or repeated. Neither is chosen.",

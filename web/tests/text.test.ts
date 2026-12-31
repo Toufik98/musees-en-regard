@@ -22,11 +22,11 @@ test("une année vide n'est ni un zéro ni expliquée", () => {
   assert.equal(plain(sentence(q, 2024, "fr")), "Musée de la pêche, pas de donnée utilisable en 2024. Musée de préhistoire Miln-le-Rouzic, 14,8 % d'entrées gratuites.");
   change(p, "a", 2024, EMPTY);
   assert.equal(sentence(p, 2024, "fr"), "En 2024, aucun des deux musées n'a de donnée utilisable.");
-  assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Le fichier ne dit pas pourquoi."]);
+  assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Ces chiffres ne disent pas pourquoi."]);
   change(p, "a", 2024, { missing: { reason: "published_zero", workbook: "closed" } });
-  assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Le fichier ne dit pas pourquoi.", "Le classeur 2001-2016 porte le code F (fermé)."]);
+  assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Ces chiffres ne disent pas pourquoi.", "Le classeur 2001-2016 porte le code F (fermé)."]);
   change(p, "a", 2024, { missing: { reason: "no_row", workbook: "not_communicated" } });
-  assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Le fichier ne dit pas pourquoi.", "Le classeur 2001-2016 porte le code NC (non communiqué)."]);
+  assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Ces chiffres ne disent pas pourquoi.", "Le classeur 2001-2016 porte le code NC (non communiqué)."]);
 });
 
 test("C8 : zéro entrée gratuite déclarée ne devient pas une part de 0 %", () => {
