@@ -1,0 +1,210 @@
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-6.0.1.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url(fonts/work-sans-6.0.2.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --wall: #7a1f2b;
+  --deep: #611722;
+  --ink: #1a1a1a;
+  --soft: #575050;
+  --a: #1d3fbb;
+  --b: #9a5b00;
+  --edge: .75rem;
+  --axis: 3.5rem;
+  --pad: .7rem;
+  --thick: 1.4rem;
+  color-scheme: light;
+}
+*, ::before, ::after { box-sizing: border-box; }
+html { background: var(--wall); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; color: #fff; font: 400 1rem/1.5 "Work Sans", Arial, sans-serif; overflow-wrap: break-word; font-variant-numeric: tabular-nums lining-nums; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: .2em; }
+button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.skip { position: absolute; left: var(--edge); top: -5rem; background: #fff; color: var(--ink); padding: .75rem 1rem; z-index: 3; }
+.skip:focus { top: .5rem; }
+.top, main > *, .foot { max-width: 84rem; margin-inline: auto; padding-inline: var(--edge); }
+.top { display: flex; align-items: center; gap: 1rem; min-height: 3rem; }
+.top h1, .home { font: 600 1.35rem/1.2 "Bodoni Moda", Georgia, serif; font-variation-settings: "opsz" 11; }
+.top p:not(.home) { display: none; }
+.lang { margin-left: auto; }
+.lang, .home a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.claim { font-size: 1.15rem; line-height: 1.35; font-weight: 500; text-wrap: pretty; }
+.status:not(:empty) { font-size: .875rem; padding-block: .3rem 0; }
+
+/* Deux toiles blanches ; entre elles, les années écrites sur le mur. */
+.duel { position: relative; margin-top: 1.25rem; color: var(--ink); }
+.defs { position: absolute; width: 0; height: 0; }
+.duel::before, .duel::after { content: ""; position: absolute; top: 0; bottom: 0; width: calc(50% - var(--edge) - var(--axis) / 2); background: #fff; box-shadow: 0 .5rem 1.5rem rgb(40 5 10 / .45); }
+.duel::before { left: var(--edge); }
+.duel::after { right: var(--edge); }
+.duel > :not(.defs) { position: relative; z-index: 1; }
+.cartels, .readings, .row { display: grid; grid-template-columns: minmax(0, 1fr) var(--axis) minmax(0, 1fr); }
+.cartels > .b, .readings > .b { grid-column: 3; }
+.cartels > *, .readings > * { padding: var(--pad); }
+.cartels > .a, .readings > .a { text-align: right; }
+.cartels > .a { color: var(--a); }
+.cartels > .b { color: var(--b); }
+.cartels > * { display: flex; flex-direction: column; justify-content: flex-end; }
+.name { font: 600 1.45rem/1.06 "Bodoni Moda", Georgia, serif; font-variation-settings: "opsz" 20; hyphens: manual; text-wrap: balance; }
+.name.medium { font-size: 1.2rem; }
+.name.long { font-size: 1.02rem; }
+.city { font-weight: 600; margin-top: .3rem; color: var(--ink); }
+.ref { font-weight: 400; }
+.file, .domains { font-size: .8rem; line-height: 1.35; color: var(--soft); }
+.domains { display: none; }
+.row { position: relative; align-items: center; min-height: 1.75rem; cursor: pointer; }
+.row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.half { display: flex; align-items: center; gap: .75rem; align-self: stretch; padding-block: .22rem; }
+.half.a { padding-left: var(--pad); }
+.half.b { padding-right: var(--pad); }
+.bar { flex: 1; min-width: 0; height: var(--thick); display: block; overflow: hidden; }
+.figures { display: none; }
+.year { text-align: center; color: #fff; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; line-height: 1.75rem; }
+.year i { font-style: normal; position: absolute; }
+.row:hover .half { background: #f6efe9; }
+.row:has(:checked) .half { background: #f0e2d8; }
+.row:has(:checked) .year { background: #fff; color: var(--wall); }
+.row:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -1px; box-shadow: 0 0 0 5px #fff; z-index: 2; }
+.a .free, .side-a .free, .line-a { fill: var(--a); }
+.b .free, .side-b .free, .line-b { fill: var(--b); }
+.whole { fill: #fff; }
+.a .paid, .side-a .paid { fill: url(#hachures-a); stroke: var(--a); }
+.b .paid, .side-b .paid { fill: url(#hachures-b); stroke: var(--b); }
+.void { fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.half.a .void { x: 1px; width: calc(100% - 2px); height: calc(100% - 2px); }
+.half.b .void { width: calc(100% - 2px); height: calc(100% - 2px); }
+.readings { font-size: .875rem; line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; }
+.readings > * { display: flex; flex-direction: column; justify-content: space-between; }
+.when { color: var(--soft); }
+.total { font-size: 1.5rem; line-height: 1.15; font-weight: 700; }
+.a .total { color: var(--a); }
+.b .total { color: var(--b); }
+.total.none { color: var(--ink); font-size: 1.1rem; }
+.notes li { margin-top: .4rem; font-size: .8rem; line-height: 1.35; }
+.link { background: none; border: 0; padding: 0; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.link { align-self: flex-start; text-align: inherit; }
+.a .link { align-self: flex-end; }
+.duel :focus-visible { outline-color: var(--ink); }
+
+.under { margin-top: 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.key { display: inline-block; width: 1.6rem; height: .85rem; margin-right: .5rem; border: 1.5px solid #fff; vertical-align: -.05rem; }
+.key.free { background: #fff; }
+.key.paid { background: repeating-linear-gradient(135deg, #fff 0 1.5px, transparent 1.5px 5px); }
+.key.void { border-style: dashed; }
+.remarks { font-size: .9rem; }
+.remarks:empty { display: none; }
+.remarks li + li { margin-top: .3rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.1rem; border: 1.5px solid #fff; border-radius: 0; background: #fff; color: var(--wall); font-weight: 600; text-decoration: none; cursor: pointer; }
+.quiet { background: none; color: #fff; }
+.button:disabled { opacity: .55; cursor: not-allowed; }
+.copy { width: 100%; min-height: 2.75rem; padding: 0 .6rem; border: 0; color: var(--ink); }
+.foot { margin-top: 3rem; padding-block: 1.25rem 2.5rem; display: grid; gap: .5rem; border-top: 1px solid rgb(255 255 255 / .4); }
+
+dialog { width: min(100% - 1.5rem, 72rem); max-width: none; max-height: calc(100dvh - 1.5rem); padding: 1rem; border: 0; background: #e9e2db; color: var(--ink); overflow: auto; }
+dialog::backdrop { background: rgb(40 5 10 / .8); }
+.sheet img { display: block; width: 100%; aspect-ratio: 1000 / 1414; box-shadow: 0 .5rem 1.5rem rgb(40 5 10 / .35); background: var(--wall); }
+.desk { padding-top: 1rem; }
+.desk h2 { font: 600 1.6rem/1.2 "Bodoni Moda", Georgia, serif; }
+.desk .button { border-color: var(--wall); }
+.desk .button:not(.quiet) { background: var(--wall); color: #fff; }
+.desk .quiet { color: var(--wall); }
+.desk details { margin-top: 1rem; font-size: .9rem; }
+.desk summary { min-height: 2.75rem; padding-block: .6rem; font-weight: 600; cursor: pointer; }
+.desk details p { margin-bottom: .5rem; }
+dialog :focus-visible { outline-color: var(--ink); }
+
+/* Le mur : mêmes cadres blancs, accrochés plus petits. */
+.wall { width: 100%; height: 100%; max-height: none; background: var(--wall); color: #fff; padding: 0 var(--edge) 3rem; scroll-padding-top: 7rem; }
+.wall > * { max-width: 81rem; margin-inline: auto; }
+.wall :focus-visible { outline-color: #fff; }
+.wall h2:focus { outline: none; }
+.wall-top { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-block: .6rem; background: var(--wall); }
+.wall-top h2 { font: 600 1.6rem/1.15 "Bodoni Moda", Georgia, serif; font-variation-settings: "opsz" 11; }
+.wall-top p { grid-column: 1 / -1; }
+.wall h3 { font-size: 1.15rem; font-weight: 600; margin-top: 1.5rem; }
+.wall section > p { max-width: 46rem; font-size: .9rem; margin-top: .25rem; }
+.filters { display: grid; gap: .75rem; margin-top: .5rem; }
+.filters label { display: grid; gap: .2rem; font-weight: 500; }
+.filters [type=search], .filters select { width: 100%; min-height: 2.75rem; padding: 0 .6rem; border: 0; border-radius: 0; background: #fff; color: var(--ink); }
+.filters .check { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.check input { width: 1.4rem; height: 1.4rem; accent-color: #fff; }
+.wall-status { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-height: 2rem; margin-top: .5rem; }
+.tickets, .frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+.frame, .ticket { display: flex; flex-direction: column; gap: .15rem; width: 100%; height: 100%; padding: .7rem; border: 0; border-radius: 0; background: #fff; color: var(--ink); text-align: left; line-height: 1.3; cursor: pointer; box-shadow: 0 .3rem .8rem rgb(40 5 10 / .4); overflow-wrap: anywhere; }
+.frame { justify-content: flex-start; }
+.side-a .frame, .side-a .ticket { text-align: right; }
+.frame:hover, .ticket:hover { background: #f6efe9; }
+.frame[aria-disabled], .frame[aria-disabled]:hover { background: #e9e2db; cursor: default; }
+.frames[aria-busy] { opacity: .6; }
+.shape { display: block; width: 100%; margin-bottom: .5rem; }
+.shape .paid { stroke-width: .75; }
+.shape .void { stroke-width: 1; stroke-dasharray: 3 3; }
+.who { font-weight: 600; }
+.where { font-size: .9rem; }
+.what { font-size: .8rem; color: var(--soft); }
+#mur-suite { margin-top: 1.25rem; }
+
+.values summary { display: inline-block; min-height: 2.75rem; padding-block: .6rem; font-weight: 600; cursor: pointer; }
+.scroll { overflow-x: auto; background: #fff; color: var(--ink); }
+table { border-collapse: collapse; width: 100%; font-size: .875rem; font-variant-numeric: tabular-nums lining-nums; }
+th, td { padding: .4rem .6rem; text-align: right; border-bottom: 1px solid #d9d0c8; white-space: nowrap; }
+thead th { vertical-align: bottom; }
+[colspan] { text-align: center; }
+td[colspan] { color: var(--soft); }
+.text { max-width: 44rem; padding-bottom: 1rem; }
+.text h1 { font: 600 2.2rem/1.1 "Bodoni Moda", Georgia, serif; font-variation-settings: "opsz" 20; margin-block: 1rem .75rem; }
+.text h2 { font-size: 1.25rem; line-height: 1.3; margin-block: 2rem .5rem; }
+.text p, .text li, .text .scroll { margin-top: .5rem; }
+.text ul { list-style: disc; padding-left: 1.2rem; }
+.text table { background: #fff; color: var(--ink); }
+.text th, .text td { text-align: left; white-space: normal; }
+
+@media (scripting: none) { .link, #faire, #copier { display: none; } .row input { pointer-events: none; } }
+@media (min-width: 40rem) {
+  :root { --edge: 1.5rem; --axis: 5rem; --pad: 1.25rem; --thick: 1.75rem; }
+  .top p:not(.home) { display: block; }
+  .claim { font-size: 1.5rem; }
+  .name { font-size: 2.4rem; }
+  .name.medium { font-size: 1.9rem; }
+  .name.long { font-size: 1.5rem; }
+  .domains { display: block; margin-top: .2rem; }
+  .filters { grid-template-columns: 2fr 1fr 1fr; }
+  .filters .check { grid-column: 1 / -1; }
+  .tickets, .frames { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .row { min-height: 2.1rem; }
+  .year { font-size: 1.1rem; line-height: 2.1rem; }
+  .figures { display: flex; flex-direction: column; flex: none; width: 4.2rem; font-size: .8rem; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; }
+  .half.b .figures { text-align: right; }
+  .none { color: var(--soft); }
+}
+@media (min-width: 64rem) {
+  :root { --thick: 2rem; }
+  .claim { font-size: 1.75rem; }
+  .name { font-size: 3.1rem; }
+  .name.medium { font-size: 2.6rem; }
+  .name.long { font-size: 1.9rem; }
+  .figures { width: 8rem; flex-direction: row; gap: .6rem; justify-content: flex-start; font-size: .95rem; }
+  .half.b .figures { justify-content: flex-end; }
+  .tickets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .frames { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .filters { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; }
+  .filters .check { grid-column: auto; }
+  dialog:not(.wall) { padding: 2rem; }
+  dialog[open]:not(.wall) { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem; align-items: start; }
+  .sheet img { width: auto; height: calc(100dvh - 5.5rem); margin-inline: auto; }
+  .desk { padding-top: 0; position: sticky; top: 0; }
+}
+
+/* Affiche ouverte : l'impression ne garde qu'elle, sur une page entière. */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  .printing > :not(main), .printing main > :not(dialog), .printing .desk { display: none !important; }
+  .printing, .printing main { background: none; max-width: none; margin: 0; padding: 0; }
+  .printing dialog { position: static; display: block; width: 210mm; max-height: none; height: 296.9mm; margin: 0; padding: 0; overflow: hidden; }
+  .printing .sheet img { width: 210mm; height: 296.9mm; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  dialog::backdrop { display: none; }
+}

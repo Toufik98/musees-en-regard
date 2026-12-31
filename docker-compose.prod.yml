@@ -1,6 +1,26 @@
 # Production. Contrôlé par le serveur : seules les clés admises par nginx-infra passent.
 # Les noms de services et de conteneurs commencent par le slug, car edge est partagé.
 services:
+  musees-en-regard-web:
+    image: ghcr.io/toufik98/musees-en-regard-web:${TAG:?}
+    container_name: musees-en-regard-web
+    restart: unless-stopped
+    environment:
+      - APP_VERSION=${TAG:?}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 0.5
+    mem_limit: 64m
+    pids_limit: 100
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
   musees-en-regard-api:
     image: ghcr.io/toufik98/musees-en-regard-api:${TAG:?}
     container_name: musees-en-regard-api

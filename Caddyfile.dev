@@ -1,7 +1,11 @@
 :8080 {
-	# musees-en-regard : l'API seule. L'interface ajoutera son service web ici.
+	# musees-en-regard
 	encode zstd gzip
 	redir /projects/musees-en-regard /projects/musees-en-regard/ permanent
+	handle /projects/musees-en-regard/* {
+		uri strip_prefix /projects/musees-en-regard
+		reverse_proxy musees-en-regard-web:8080
+	}
 	handle /projects/musees-en-regard/api/* {
 		uri strip_prefix /projects/musees-en-regard
 		reverse_proxy musees-en-regard-api:8000

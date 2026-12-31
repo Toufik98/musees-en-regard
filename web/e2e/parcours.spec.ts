@@ -1,0 +1,281 @@
+/** Parcours d'acceptation, sur le serveur de test.sh et l'extrait complet du 28 décembre 2026. */
+import { readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+
+const link = (a: string, b: string, y?: number) => `?a=${a}&b=${b}${y ? `&y=${y}` : ""}`;
+const CONCARNEAU = "2903901", DINAN = "2205001", MONTFORT = "3518801", BREST = "2901901";
+const DESKTOP = { width: 1440, height: 900 };
+
+test.beforeEach(({ page }) => { page.on("pageerror", (error) => { throw error; }); });
+/** La page est à jour quand la révision de l'API est dans l'adresse. */
+async function open(page: Page, path = ""): Promise<void> {
+  await page.goto(path || "./");
+  await expect(page).toHaveURL(/snap=/);
+}
+const answer = (page: Page) => page.locator("#phrase");
+const right = (page: Page) => page.locator("#lecture-b");
+const year = (page: Page, y: number) => page.locator(`.row:has([value="${y}"])`);
+
+test("C1, C2 : état initial sur téléphone", async ({ page }) => {
+  await open(page);
+  await expect(answer(page)).toHaveText(/^En 2024, 43,2\s% des entrées déclarées sont gratuites à Concarneau, 14,8\s% à Carnac\.$/);
+  await expect(page.locator("#lecture-a")).toContainText(/42\s814/);
+  await expect(right(page)).toContainText(/34\s933/);
+  await expect(page.locator("#couverture")).toHaveText(/11 années communes sur 11\. De 2019 à 2024, entrées déclarées\s: \+0,8\s% à Concarneau, −4,8\s% à Carnac\./);
+  await expect(year(page, 2024)).toBeInViewport({ ratio: 0.9 });
+});
+
+for (const lang of ["", "en/"]) test(`C1, sans JavaScript ${lang}`, async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 640 } });
+  const page = await context.newPage();
+  await page.goto(baseURL + lang);
+  await expect(answer(page)).toContainText(lang ? "43.2%" : "43,2");
+  await expect(page.locator(".bar")).toHaveCount(22);
+  await expect(page.locator("#faire")).toBeHidden();
+  await page.locator(".values summary").click();
+  await expect(page.locator("#valeurs tbody tr")).toHaveCount(11);
+  await page.goto(`${baseURL}${lang}${lang ? "method/" : "methode/"}`);
+  await expect(page.locator("#methode")).toContainText(lang ? "46.6%" : "46,6");
+  await context.close();
+});
+
+test("C3 : Dinan, un total à 0 ou une ligne absente sont des cadres vides", async ({ page }) => {
+  await open(page, link(CONCARNEAU, DINAN, 2015));
+  for (const y of [2015, 2016]) {
+    await year(page, y).click();
+    await expect(year(page, y).locator(".b .void")).toHaveCount(1);
+    await expect(right(page)).toContainText("Sans donnée");
+    await expect(right(page)).toContainText("Le fichier ne dit pas pourquoi.");
+  }
+  await year(page, 2019).click();
+  await expect(right(page)).toContainText(/19\s080/);
+  await expect(page.locator("main")).not.toContainText(/\b0 entrée/);
+});
+
+test("C4 : aucune donnée, aucune année commune, pas d'affiche", async ({ page }) => {
+  await open(page, link(CONCARNEAU, MONTFORT));
+  await expect(answer(page)).toHaveText("Aucune année commune. Choisissez un autre musée.");
+  await expect(page.locator(".b .void")).toHaveCount(11);
+  await expect(page.locator("#faire")).toBeDisabled();
+});
+
+test("C5 : Brest, 2022 vide d'un seul côté", async ({ page }) => {
+  await open(page, link(CONCARNEAU, BREST));
+  await expect(page.locator("#couverture")).toContainText("10 années communes sur 11");
+  await expect(page.locator(".b .void")).toHaveCount(1);
+  await expect(year(page, 2022).locator(".b .void")).toHaveCount(1);
+});
+
+for (const [name, ref, y, said] of [
+  ["C6 : Grignan, total incohérent", "2614601", 2017, /Total incohérent avec le détail, non affiché\./],
+  ["C7 : Le Mans, deux déclarations", "7218102", 2021, /Deux déclarations pour cette année, non affichées\./],
+  ["C8 : Vitré, gratuité à 0", "3536002", 2024, /78\s000.*Aucune entrée gratuite déclarée : nulle ou non mesurée\./],
+  ["C9 : Bintinais, rupture de la part gratuite", "3523803", 2024, /3,6\s% gratuites.*La part gratuite change de plus de 50 points par rapport à l'année précédente disponible\. Le fichier n'en donne pas la raison\./],
+  ["C10 : Troyes, nom absent du fichier", "1038703", 2024, /9\s204/],
+] as const) test(name, async ({ page }) => {
+  await open(page, link(CONCARNEAU, ref, y));
+  await expect(right(page)).toHaveText(said);
+  if (ref === "2614601" || ref === "7218102") await expect(right(page)).not.toContainText(/\d\s\d{3}/);
+  if (ref === "3536002") await expect(answer(page)).toContainText("aucune entrée gratuite n'est déclarée à Vitré");
+  if (ref === "1038703") await expect(page.locator("#cartel-b")).toContainText("Musée de la Renaissance en Champagne");
+});
+
+test("C10 : une référence sans son zéro initial, un nom qui change avec l'année", async ({ page }) => {
+  await open(page, link("810501", "7510508", 2021));
+  await expect(page).toHaveURL(/a=0810501/);
+  await expect(page.locator("#cartel-b")).toContainText("Galerie d'Anatomie comparée et de Paléontologie");
+  await expect(page.locator("#cartel-b")).toContainText("nommé « muséum national d'histoire naturelle » dans le fichier");
+  await year(page, 2022).click();
+  await expect(page.locator("#cartel-b h2")).toHaveText("Muséum national d'histoire naturelle");
+  await expect(right(page)).toContainText("Le périmètre compté a probablement changé");
+});
+
+test("C11 : un musée relié n'est pas proposé, et porte l'avertissement s'il est choisi", async ({ page }) => {
+  await open(page);
+  await page.locator("[data-change=b]").click();
+  await expect(page.locator("#comparables button")).toHaveCount(8);
+  await expect(page.locator("#comparables [data-ref='5618101']")).toHaveCount(0);
+  await expect(page.locator("#comparables-regle")).toContainText("Au moins un domaine en commun");
+  await page.getByLabel("Nom ou ville").fill("port louis marine");
+  await page.locator("#cadres [data-ref='5618101']").click();
+  await expect(page.locator("#mur")).toBeHidden();
+  await expect(page.locator("#reserves")).toContainText("Ses entrées y sont peut-être déjà comptées.");
+});
+
+test("C12 : l'affiche, en image, en SVG et en texte", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
+  await open(page);
+  await page.getByRole("button", { name: "Faire l'affiche" }).click();
+  const image = page.locator("#affiche-image");
+  await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("#affiche-etat")).toHaveText("");
+  await expect(image).toHaveAttribute("alt", /Musée de la pêche, Concarneau/);
+  const [svg] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Fichier SVG" }).click()]);
+  expect(svg.suggestedFilename()).toBe("musees-en-regard-2903901-5603401.svg");
+  const drawing = readFileSync((await svg.path())!, "utf8").replace(/\u00a0/g, " ");
+  for (const part of ["Concarneau", "Carnac", "2014-2024 : 11 années communes sur 11", "Ministère de la Culture, Licence Ouverte. Fichier du 28 décembre 2026.", "https://tferhat.com/projects/musees-en-regard/?a=2903901&amp;b=5603401"]) expect(drawing).toContain(part);
+  expect(drawing).not.toMatch(/<image|url\(http/);
+  const [png] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Image PNG" }).click()]);
+  const bytes = readFileSync((await png.path())!);
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2480, 3507]);
+  await page.getByText("Le texte de l'affiche").click();
+  await expect(page.locator("#affiche-texte")).toContainText("Des entrées, pas des visiteurs différents.");
+  expect(asked.filter((url) => !url.startsWith("blob:") && new URL(url).hostname !== "127.0.0.1")).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Faire l'affiche" })).toBeFocused();
+});
+
+test("C13 : clavier seul à 360 px, deux musées, une année, l'affiche", async ({ page }) => {
+  await open(page);
+  await page.locator("[data-change=a]").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#mur-titre")).toBeFocused();
+  const frames = page.locator("#cadres button");
+  await expect(frames).toHaveCount(60);
+  await page.getByLabel("Nom ou ville").focus();
+  await page.keyboard.type("quimper");
+  await expect(frames.first()).toContainText("Quimper");
+  await frames.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(frames.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  const name = await frames.first().locator(".who").innerText();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#mur")).toBeHidden();
+  await expect(page.locator("[data-change=a]")).toBeFocused();
+  await expect(page.locator("#cartel-a h2")).toHaveText(name);
+
+  await page.locator("[data-change=b]").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#mur-titre")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-change=b]")).toBeFocused();
+
+  await page.locator("[value='2024']").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(answer(page)).toContainText("En 2023");
+  await expect(page.locator("[value='2023']")).toBeFocused();
+  await page.locator("#faire").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.locator("#affiche-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});
+
+test("mur : flèches d'une rangée à l'autre, suite, filtres, recherche vide, musée d'en face", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await open(page);
+  await page.locator("[data-change=b]").click();
+  const frames = page.locator("#cadres button");
+  await expect(frames).toHaveCount(60);
+  await expect(page.locator("#mur-etat")).toHaveText(/^1\s246 musées\.$/);
+  await frames.first().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(frames.nth(6)).toBeFocused();
+  await page.locator("#mur-suite").click();
+  await expect(frames).toHaveCount(120);
+  await expect(frames.nth(60)).toBeFocused();
+  await page.getByLabel("Région").selectOption("Bretagne");
+  await expect(page.locator("#mur-etat")).toHaveText("38 musées.");
+  await expect(page.locator("#comparables-bloc")).toBeHidden();
+  await page.getByLabel("Nom ou ville").fill("peche concarneau");
+  await expect(frames).toHaveCount(1);
+  await expect(frames.first()).toContainText("Déjà accroché en face");
+  await frames.first().click({ force: true });
+  await expect(page.locator("#mur")).toBeVisible();
+  await page.getByLabel("Nom ou ville").fill("zzz");
+  await expect(page.locator("#mur-etat")).toHaveText("Aucun musée trouvé. Seuls les « Musées de France » figurent ici.");
+});
+
+test("C16 : le lien copié rend la même vue ; retour du navigateur ; révision signalée", async ({ browser, page, baseURL }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, link(CONCARNEAU, BREST, 2019));
+  await page.getByRole("button", { name: "Copier le lien" }).click();
+  await expect(page.locator("#lien-etat")).toHaveText("Lien copié.");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/\?a=2903901&b=2901901&y=2019&snap=[0-9a-f]+$/);
+  const sentence = await answer(page).innerText();
+  const context = await browser.newContext({ baseURL: baseURL! });
+  const fresh = await context.newPage();
+  await open(fresh, copied);
+  await expect(answer(fresh)).toHaveText(sentence);
+  await expect(fresh.locator("#etat")).not.toContainText("révisées");
+  await fresh.goto(copied.replace(/snap=.*/, "snap=000000000000"));
+  await expect(fresh.locator("#etat")).toContainText("Données révisées depuis la création de ce lien.");
+  await context.close();
+
+  await page.locator("[data-change=b]").click();
+  await page.locator("#comparables button").first().click();
+  await expect(page.locator("#mur")).toBeHidden();
+  await expect(page.locator("#cartel-b")).not.toContainText("Brest");
+  await page.goBack();
+  await expect(page.locator("#cartel-b")).toContainText("Brest");
+  await expect(answer(page)).toHaveText(sentence);
+});
+
+test("lien abîmé, musée inconnu, deux fois le même", async ({ page }) => {
+  await open(page, "?a=2903901&b=5603401&y=20x");
+  await expect(page.locator("#etat")).toContainText("Ce lien est incomplet");
+  await open(page, link(BREST, "9999999"));
+  await expect(page.locator("#etat")).toContainText("Le musée 9999999 n'est pas dans le fichier.");
+  await expect(page.locator("#cartel-a")).toContainText("Brest");
+  await open(page, link("9999998", "9999999"));
+  await expect(page.locator("#etat")).toContainText("voici la paire de départ");
+  await open(page, link(BREST, BREST));
+  await expect(page.locator("#cartel-a")).toContainText("Concarneau");
+});
+
+test("latence et erreur : la page reste lisible, puis Réessayer", async ({ page }) => {
+  await page.route("**/api/v1/compare?*", (route) => route.abort());
+  await page.goto(link(CONCARNEAU, BREST));
+  await expect(page.locator("#etat")).toHaveText("Ce musée n'a pas pu être chargé.");
+  await expect(answer(page)).toContainText("Concarneau");
+  await page.unroute("**/api/v1/compare?*");
+  await page.route("**/api/v1/compare?*", async (route) => { await new Promise((done) => setTimeout(done, 400)); await route.continue(); });
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".duel")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#cartel-b")).toContainText("Brest");
+  await expect(page.getByRole("button", { name: "Réessayer" })).toBeHidden();
+  // Dans le mur, la paire affichée ne bouge pas tant que la nouvelle n'est pas là.
+  await page.unroute("**/api/v1/compare?*");
+  await page.route("**/api/v1/compare?*", (route) => route.abort());
+  await page.locator("[data-change=b]").click();
+  await page.locator("#comparables button").first().click();
+  await expect(page.locator("#mur-etat")).toHaveText("Ce musée n'a pas pu être chargé.");
+  await page.unroute("**/api/v1/compare?*");
+  await page.locator("#mur-reessayer").click();
+  await expect(page.locator("#mur")).toBeHidden();
+  await expect(page.locator("#cartel-b")).not.toContainText("Brest");
+});
+
+test("langue : la paire suit ; adresse inconnue : 404 avec un retour", async ({ page }) => {
+  await open(page, link(CONCARNEAU, BREST, 2019));
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(/\/en\/\?a=2903901&b=2901901&y=2019/);
+  await expect(answer(page)).toContainText("In 2019");
+  expect((await page.goto("rien"))!.status()).toBe(404);
+  await page.getByRole("link", { name: "Revenir au face-à-face" }).click();
+  await expect(answer(page)).toContainText("Concarneau");
+});
+
+for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucune cible trop petite à ${width} px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
+  const check = async (where: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), where).toBeLessThanOrEqual(0);
+    expect(await page.locator("dialog[open]").evaluateAll((all) => all.map((d) => d.scrollWidth - d.clientWidth).filter((n) => n > 0)), where).toEqual([]);
+    expect(await page.locator("button:visible, .button:visible, select:visible, summary:visible, [type=search]:visible").evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 40).map((e) => e.outerHTML.slice(0, 80))), where).toEqual([]);
+  };
+  for (const path of ["methode/", "en/method/", "en/", link("7510508", DINAN, 2022)]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await check(path);
+  }
+  await page.locator(".values summary").click();
+  await check("tableau ouvert");
+  await page.locator("#faire").click();
+  await expect.poll(() => page.locator("#affiche-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await check("affiche");
+  await page.locator("#fermer").click();
+  await page.locator("[data-change=b]").click();
+  await expect(page.locator("#cadres button")).toHaveCount(60);
+  await check("mur");
+});
