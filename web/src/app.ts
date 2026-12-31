@@ -64,8 +64,10 @@ async function compare(a: string, b: string): Promise<Compare> {
 
 // ------------------------------------------------------------------ affiche
 let drawn: { svg: Blob; name: string } | null = null;
-const dataUrl = async (path: string) => {
+/** La police de l'affiche a son propre nom : celle de la page a pu arriver trop tard pour servir. */
+const letters = async (path: string, face: string, weight: string) => {
   const blob = await (await fetch(new URL(path, ROOT))).blob();
+  document.fonts.add(await new FontFace(face, await blob.arrayBuffer(), { weight }).load());
   return await new Promise<string>((done, fail) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result as string);
@@ -75,23 +77,34 @@ const dataUrl = async (path: string) => {
 };
 let embedded: Promise<{ name: string; text: string }> | null = null;
 
-$("faire").addEventListener("click", async () => {
-  const dialog = $<HTMLDialogElement>("affiche");
-  $("affiche-etat").textContent = t.loading;
+/** Sans affiche, rien à enregistrer ni à imprimer : il reste « Réessayer » et « Fermer ». */
+function offer(ready: boolean): void {
+  for (const id of ["affiche-feuille", "png", "svg", "imprimer"]) $(id).hidden = !ready;
+  $("affiche-texte").parentElement!.hidden = !ready;
+  $("affiche-reessayer").hidden = ready;
+  document.body.classList.toggle("printing", ready);
+}
+$("faire").addEventListener("click", () => {
   // À la fermeture, le navigateur rend le focus à ce bouton.
   $("faire").focus();
-  dialog.showModal();
-  document.body.classList.add("printing");
+  $<HTMLDialogElement>("affiche").showModal();
+  void draw();
+});
+$("affiche-reessayer").addEventListener("click", () => { $("fermer").focus(); void draw(); });
+async function draw(): Promise<void> {
+  $("affiche-etat").textContent = t.loading;
+  offer(true);
+  drawn = null;
   try {
     const { OPTICAL, poster, posterText } = await import("./poster.ts");
-    embedded ??= Promise.all(["fonts/bodoni-moda-6.0.1.woff2", "fonts/work-sans-6.0.2.woff2"].map(dataUrl)).then(([name, text]) => ({ name: name!, text: text! }));
+    embedded ??= Promise.all([letters("fonts/bodoni-moda-6.0.1.woff2", "Affiche noms", "400 900"), letters("fonts/work-sans-6.0.2.woff2", "Affiche texte", "100 900")]).then(([name, text]) => ({ name: name!, text: text! }));
     embedded.catch(() => { embedded = null; });
-    const [fonts] = await Promise.all([embedded, document.fonts.load('600 40px "Bodoni Moda"'), document.fonts.load('400 20px "Work Sans"')]);
+    const fonts = await embedded;
     // Mesuré par le navigateur dans un vrai texte SVG : le canevas ignore l'axe optique de la police.
     const ruler = document.createElementNS("http://www.w3.org/2000/svg", "text");
     document.querySelector(".defs")!.append(ruler);
     const measure: Measure = (text, font, size, weight) => {
-      ruler.style.cssText = `font:${weight} ${size}px ${font === "name" ? `"Bodoni Moda",Georgia,serif;font-variation-settings:"opsz" ${OPTICAL}` : '"Work Sans",Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums'}`;
+      ruler.style.cssText = `font:${weight} ${size}px ${font === "name" ? `"Affiche noms";font-variation-settings:"opsz" ${OPTICAL}` : '"Affiche texte";font-variant-numeric:lining-nums tabular-nums'}`;
       ruler.textContent = text;
       return ruler.getComputedTextLength();
     };
@@ -112,9 +125,10 @@ $("faire").addEventListener("click", async () => {
     await image.decode();
     $("affiche-etat").textContent = "";
   } catch {
+    offer(false);
     $("affiche-etat").textContent = t.posterFailed;
   }
-});
+}
 /** 2 480 sur 3 507 pixels : une page A4 à 300 points par pouce. */
 $("png").addEventListener("click", async () => {
   if (!drawn) return;
@@ -129,7 +143,7 @@ $("png").addEventListener("click", async () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   } catch {
-    $("affiche-etat").textContent = t.posterFailed;
+    $("affiche-etat").textContent = t.pngFailed;
   }
 });
 $("imprimer").addEventListener("click", () => print());

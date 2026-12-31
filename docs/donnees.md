@@ -58,7 +58,7 @@ Producteur : ministère de la Culture.
 
 1040 lignes, dont 882 utilisables. Rien pour 2025. La couverture baisse : 1 155 lignes en 2019. **Ne jamais comparer les totaux nationaux bruts d'une année à l'autre** ; comparer les mêmes musées.
 
-### Un zéro n'est pas une fréquentation nulle
+### Un zéro ne veut pas forcément dire « aucune entrée »
 
 Le CSV n'a pas de codes. Entre 2014 et 2016, les deux fichiers se recouvrent :
 
