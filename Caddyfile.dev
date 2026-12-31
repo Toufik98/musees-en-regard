@@ -1,16 +1,25 @@
 :8080 {
 	# musees-en-regard
-	redir /projects/musees-en-regard /projects/musees-en-regard/ permanent
+	redir /projects/musees-en-regard /projects/musees-en-regard/{?query} permanent
 	handle /projects/musees-en-regard/* {
 		uri strip_prefix /projects/musees-en-regard
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy musees-en-regard-web:8080
 	}
 	handle /projects/musees-en-regard/api/* {
 		uri strip_prefix /projects/musees-en-regard
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy musees-en-regard-api:8000
 	}
 	handle /projects/musees-en-regard/health {
 		uri strip_prefix /projects/musees-en-regard
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy musees-en-regard-api:8000
 	}
 }
