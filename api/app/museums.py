@@ -142,7 +142,7 @@ def workbook_code(value: str | None) -> str | None:
         return None
     if value in WORKBOOK_CODES:
         return WORKBOOK_CODES[value]
-    if value.isdigit():
+    if value.isdecimal():
         return "number"
     return "label_withdrawn" if value.lower().startswith("retrait") else "other"
 
@@ -158,7 +158,8 @@ def describe_year(number: int, rows: list[dict], known: str | None) -> dict:
             year["notes"].append("free_zero")
     elif state == "no_data":
         reason = "no_row" if not rows else "empty" if rows[0]["total"] is None else "published_zero"
-        year["missing"] = {"reason": reason, "workbook": workbook_code(known)}
+        code = workbook_code(known)
+        year["missing"] = {"reason": reason, "workbook": code, "workbook_total": int(known) if code == "number" else None}
     return year
 
 
@@ -227,6 +228,8 @@ def add_perimeters(found: dict[str, dict]) -> dict:
                 target["perimeter"].append({"level": level, "change": change, "role": role, "with": [brief(found, *other) for other in others]})
                 if "perimeter" not in target["notes"]:
                     target["notes"].append("perimeter")
+                if target["missing"]:  # ces entrées sont comptées, ou probablement, sur une autre ligne
+                    target["missing"]["workbook_total"] = None
                 counts["to_review"] += role == "main" and target["total"] != int(row["total_apres"])
     return dict(counts) | {"checked_through": checked}
 

@@ -40,6 +40,15 @@ test("noms longs, années vides et beaucoup de réserves : rien ne se chevauche 
   }
 });
 
+test("aucune entrée gratuite déclarée : le mot « gratuite » est à côté du total, sans élargir les barres au-delà du cadre", () => {
+  for (const [lang, said] of [["fr", "aucune gratuite déclarée"], ["en", "none reported as free"]] as const) {
+    // La plus grande barre porte aussi le libellé le plus long.
+    const all = texts(poster(change(pair(), "a", 2024, { total: 2179270, free: 0, paid: 2179270, free_share_pct: 0, notes: ["free_zero"] }), { ...options, lang }));
+    assert.equal(all.filter((t) => t.text === said).length, 1);
+    for (const t of all) assert.ok(t.left >= 30 && t.right <= WIDTH - 30, `${t.text} sort : ${t.left}, ${t.right}`);
+  }
+});
+
 test("coupe des noms", () => {
   assert.deepEqual(wrap("musée de la pêche", 10, (s) => s.length), ["musée de", "la pêche"]);
   assert.deepEqual(wrap("anticonstitutionnellement oui", 10, (s) => s.length), ["anticonstitutionnellement", "oui"]);

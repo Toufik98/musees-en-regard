@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app import features
 from app.main import app
 
+CATACOMBES, CRYPTE = "7511402", "7510403"
 PAIR = {"a": CONCARNEAU, "b": CARNAC}
 
 
@@ -42,8 +43,8 @@ def test_c2_evolution(get):
 
 def test_c3_zero(year):
     """Dinan : 2015 publié à 0, 2016 sans ligne ; le classeur porte « F » en 2015."""
-    assert year(DINAN, 2015)["missing"] == {"reason": "published_zero", "workbook": "closed"}
-    assert year(DINAN, 2016)["missing"]["reason"] == "no_row" and year(DINAN, 2023)["missing"] == {"reason": "published_zero", "workbook": None}
+    assert year(DINAN, 2015)["missing"] == {"reason": "published_zero", "workbook": "closed", "workbook_total": None}
+    assert year(DINAN, 2016)["missing"]["reason"] == "no_row" and year(DINAN, 2023)["missing"] == {"reason": "published_zero", "workbook": None, "workbook_total": None}
     for number in (2015, 2016, 2023):
         found = year(DINAN, number)
         assert found["state"] == "no_data"
@@ -285,6 +286,25 @@ def test_csv_tells_absences_and_perimeter(client):
     assert (found[DINAN, "2015"]["missing"], found[DINAN, "2015"]["workbook_code"]) == ("published_zero", "closed")
     assert found["7510508", "2022"]["perimeter"] == "probable:grouping:main:7510502+7510503+7511609"
     assert found["7510508", "2021"]["name"].startswith("Galerie d'Anatomie") and found["7510508", "2022"]["name"].startswith("muséum")
+
+
+def test_workbook_total_is_only_cited(get, year, client):
+    """Le nombre du classeur est dit dans l'année vide, et nulle part ailleurs."""
+    assert year(CATACOMBES, 2015)["missing"] == {"reason": "no_row", "workbook": "number", "workbook_total": 505085}
+    assert year("6938602", 2015)["missing"] == {"reason": "published_zero", "workbook": "number", "workbook_total": None}
+    answer = get("/compare", a=CATACOMBES, b=CRYPTE)
+    assert answer["shared_years"] == [2024] and answer["coverage"] == {"shared": 1, "total": 11} and answer["evolution"] is None
+    assert answer["a"]["years"][1]["missing"]["workbook_total"] == 505085 and answer["a"]["years"][1]["total"] is None
+    assert get(f"/museums/{CATACOMBES}")["usable_years"] == sum(found["state"] == "usable" for found in answer["a"]["years"])
+    get("/compare", 422, a=CATACOMBES, b=CRYPTE, from_=2015, to=2024)
+    text = client.get(f"{API}/compare.csv", params={"a": CATACOMBES, "b": CRYPTE}).text
+    assert ",2015,false,no_data,no_row,number,,,,,," in text and "505085" not in text
+
+
+def test_links_shared_before_1_0_1_are_not_revised(get):
+    """Empreintes servies par la version 1.0.0, avec et sans nombre du classeur."""
+    for a, b, revision in ((CONCARNEAU, CARNAC, "0aa4ab8bb94b"), (CATACOMBES, CRYPTE, "5bb0bddd7cf0"), ("6938602", DINAN, "b79647f43fbc")):
+        assert get("/compare", a=a, b=b)["revision"] == revision
 
 
 def test_csv_cannot_run_a_formula():

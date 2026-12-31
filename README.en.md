@@ -36,4 +36,6 @@ Typefaces: Bodoni Moda 6.0.1 and Work Sans 6.0.2, SIL Open Font License 1.1.
 
 `docker compose run --rm musees-en-regard-job-import python -m app.importer --restore` puts the previous snapshot back in service. `data.snapshot` in `/health` shows the change.
 
+Versions 1.0.0 and 1.0.1 read each other's data: neither an upgrade nor a rollback needs an import or `--restore`. After a rollback to 1.0.0, a shared link to a museum with an empty year may wrongly say the data was revised, until the next import or `--restore`.
+
 Architecture, endpoints and data rules are described in [README.md](README.md).

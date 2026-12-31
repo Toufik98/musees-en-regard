@@ -1,6 +1,7 @@
 """Import : contrat du producteur, répétition, reprise, source abîmée, bascule et retour en arrière. C15."""
 import gzip
 import json
+import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -271,6 +272,41 @@ def test_restore(served):
             with pytest.raises(SystemExit):
                 importer.restore(served, name)
         assert current(served).name == first
+
+
+def test_data_of_1_0_0_is_served_at_once(data, monkeypatch):
+    """La mise à jour n'attend pas l'import : même santé, mêmes réponses, et le nombre du classeur à null jusque-là."""
+    monkeypatch.setenv("SOURCE_URL", "sample")
+    importer.publish(data, NOW)
+    client, old = TestClient(app), current(data)
+    urls = [f"{API}/meta", f"{API}/museums?limit=200", f"{API}/museums/7511402", f"{API}/museums/{CONCARNEAU}/similar",
+            f"{API}/compare?a=7511402&b=7510403", f"{API}/compare.csv?a=7511402&b=7510403"]
+    after = {url: client.get(url).text for url in urls}
+    file = old / "museums.json"
+    raw = re.sub(rb',"workbook_total":(null|[0-9]+)', b"", file.read_bytes())
+    file.write_bytes(raw)
+    (old / "meta.json").write_text(json.dumps(meta(data) | {"files": meta(data)["files"] | {"museums.json": importer.digest(raw)}}))
+    assert b"workbook_total" not in raw and meta(data)["format"] == 1
+    health = client.get("/health")
+    assert health.status_code == 200 and health.json()["data"]["snapshot"] == old.name
+    for url, expected in after.items():
+        answer = client.get(url)
+        assert answer.status_code == 200 and answer.text == re.sub('"workbook_total":[0-9]+', '"workbook_total":null', expected)
+    assert client.get(f"{API}/museums/7511402").json()["years"][1]["missing"] == {"reason": "no_row", "workbook": "number", "workbook_total": None}
+    importer.publish(data, NOW + timedelta(days=7))
+    assert client.get(f"{API}/museums/7511402").json()["years"][1]["missing"]["workbook_total"] == 505085
+    assert importer.restore(data) == old.name and client.get(f"{API}/museums/7511402").status_code == 200
+
+
+def test_older_format_is_not_restored(served):
+    """Remis en service, il répondrait 503 : le retour refuse et garde l'instantané en place."""
+    old = current(served).name
+    importer.publish(served, NOW + timedelta(days=7))
+    kept, file = current(served).name, served / old / "meta.json"
+    file.write_text(json.dumps(json.loads(file.read_text()) | {"format": 0}))
+    with pytest.raises(SystemExit, match="même forme"):
+        importer.restore(served)
+    assert current(served).name == kept and TestClient(app).get(f"{API}/museums").status_code == 200
 
 
 def test_older_format_is_not_read(served):

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Compare } from "../src/data.ts";
 import { decode, withYear } from "../src/link.ts";
 import { method } from "../src/method.ts";
 import { count, evolution, evolutionOf, longDate, pairNotes, perimeter, sentence, share, TEXT, yearNotes } from "../src/text.ts";
-import { tied } from "../src/view.ts";
+import { rows, table, tied } from "../src/view.ts";
 import { change, EMPTY, meta, pair } from "./pair.ts";
 
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
@@ -23,10 +24,20 @@ test("une année vide n'est ni un zéro ni expliquée", () => {
   change(p, "a", 2024, EMPTY);
   assert.equal(sentence(p, 2024, "fr"), "En 2024, aucun des deux musées n'a de donnée utilisable.");
   assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Ces chiffres ne disent pas pourquoi."]);
-  change(p, "a", 2024, { missing: { reason: "published_zero", workbook: "closed" } });
+  change(p, "a", 2024, { missing: { reason: "published_zero", workbook: "closed", workbook_total: null } });
   assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Ces chiffres ne disent pas pourquoi.", "Le classeur 2001-2016 porte le code F (fermé)."]);
-  change(p, "a", 2024, { missing: { reason: "no_row", workbook: "not_communicated" } });
+  change(p, "a", 2024, { missing: { reason: "no_row", workbook: "not_communicated", workbook_total: null } });
   assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Ces chiffres ne disent pas pourquoi.", "Le classeur 2001-2016 porte le code NC (non communiqué)."]);
+});
+
+test("année vide : le nombre du classeur est cité, et ne change ni la phrase, ni l'évolution, ni les barres", () => {
+  const without = change(pair(), "a", 2015, EMPTY), cited = change(pair(), "a", 2015, { ...EMPTY, missing: { reason: "no_row", workbook: "number", workbook_total: 64708 } });
+  const of = (p: Compare, lang: "fr" | "en") => yearNotes(p.a.years.find((y) => y.year === 2015)!, lang).map(plain);
+  assert.deepEqual(of(cited, "fr"), ["Ces chiffres ne disent pas pourquoi.", "Le classeur 2001-2016 du ministère indique 64 708 entrées pour cette année. Ce nombre n'entre dans aucun calcul."]);
+  assert.deepEqual(of(cited, "en"), ["These figures do not say why.", "The ministry's 2001-2016 workbook gives 64,708 admissions for this year. This number is not used in any calculation."]);
+  // Entrées comptées sur une autre ligne : l'API ne donne pas le nombre, rien n'est cité.
+  assert.deepEqual(of(change(pair(), "a", 2015, { ...EMPTY, missing: { reason: "no_row", workbook: "number", workbook_total: null } }), "fr"), ["Ces chiffres ne disent pas pourquoi."]);
+  for (const write of [(p: Compare) => sentence(p, 2024, "fr"), (p: Compare) => evolution(p, "fr"), (p: Compare) => JSON.stringify(pairNotes(p, "fr")), (p: Compare) => rows(p, 2015, "fr"), (p: Compare) => table(p, "fr")]) assert.equal(write(cited), write(without));
 });
 
 test("C8 : zéro entrée gratuite déclarée ne devient pas une part de 0 %", () => {
@@ -118,7 +129,7 @@ test("écart de trois fois ou plus : les deux nombres, une phrase neutre ou le c
     assert.doesNotMatch(evolutionOf(p, "b", "fr"), /Écart|entrées en/);
   }
   // Un code du classeur entre les deux années se lirait comme une explication : il reste dans la lecture de son année.
-  change(p, "a", 2016, { ...EMPTY, missing: { reason: "published_zero", workbook: "closed" } });
+  change(p, "a", 2016, { ...EMPTY, missing: { reason: "published_zero", workbook: "closed", workbook_total: null } });
   p.evolution!.from = 2014;
   assert.doesNotMatch(evolutionOf(p, "a", "fr"), /classeur|fermé/);
   // Un périmètre changé est déjà une réserve plus précise.

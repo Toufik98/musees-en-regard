@@ -66,3 +66,8 @@ curl -s http://localhost:19400/projects/musees-en-regard/health      # data.snap
 ```
 
 La commande vérifie d'abord l'empreinte de chaque fichier. L'import suivant publie de nouveau les données du producteur.
+
+Changer de version entre la 1.0.0 et la 1.0.1, dans un sens ou dans l'autre, ne demande ni import ni `--restore` : chacune lit les données de l'autre.
+
+- Mise à jour vers la 1.0.1 : le nombre du classeur apparaît à l'import suivant.
+- Retour à la 1.0.0 sur des données importées par la 1.0.1 : un lien partagé vers un musée qui a une année vide peut annoncer à tort des données révisées, jusqu'à l'import suivant ou `--restore`.
