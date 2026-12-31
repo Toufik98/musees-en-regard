@@ -16,15 +16,15 @@ let notice = "";
 let retry: (() => void) | null = null;
 
 function render(): void {
-  $("phrase").textContent = sentence(pair, year, lang);
+  $("phrase").innerHTML = view.tied(sentence(pair, year, lang));
   $("etat").innerHTML = [meta?.stale ? t.stale(longDate(meta.checked_at, lang)) : "", meta?.sample ? t.sample : "", notice].filter(Boolean).join(" ");
   for (const side of ["a", "b"] as Side[]) {
     $(`cartel-${side}`).innerHTML = view.cartel(pair[side], year, lang);
     $(`lecture-${side}`).innerHTML = view.reading(pair[side], year, lang);
   }
-  $("couverture").innerHTML = `<strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${view.escape(evolution(pair, lang))}`;
+  $("couverture").innerHTML = `<strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${view.tied(evolution(pair, lang))}`;
   $("echelle").textContent = `${t.scale(count(longest(pair), lang))} ${t.disrupted}`;
-  $("reserves").innerHTML = pairNotes(pair, lang).map((n) => `<li>${view.escape(n)}</li>`).join("");
+  $("reserves").innerHTML = view.remarks(pairNotes(pair, lang));
   $("reessayer").hidden = !retry;
   $("valeurs").innerHTML = view.table(pair, lang);
   $<HTMLButtonElement>("faire").disabled = !pair.shared_years.length;
@@ -179,7 +179,8 @@ async function load(): Promise<void> {
     meta = found;
     if (wanted?.revision && !notice && wanted.revision !== next.revision) notice = t.revised;
     show(next, wanted?.year ?? null);
-  } catch {
+  } catch (error) {
+    console.error(error);
     // L'adresse demandée reste dans la barre : Réessayer repart d'elle.
     notice = t.error;
     retry = () => void load();

@@ -18,11 +18,40 @@ const year = (page: Page, y: number) => page.locator(`.row:has([value="${y}"])`)
 
 test("C1, C2 : état initial sur téléphone", async ({ page }) => {
   await open(page);
-  await expect(answer(page)).toHaveText(/^En 2024, 43,2\s% des entrées déclarées sont gratuites à Concarneau, 14,8\s% à Carnac\.$/);
+  await expect(answer(page)).toHaveText(/^Musée de la pêche, 43,2\s% d'entrées gratuites en\s2024\. Musée de préhistoire Miln-le-Rouzic, 14,8\s%\.$/);
   await expect(page.locator("#lecture-a")).toContainText(/42\s814/);
   await expect(right(page)).toContainText(/34\s933/);
-  await expect(page.locator("#couverture")).toHaveText(/11 années communes sur 11\. De 2019 à 2024, entrées déclarées\s: \+0,8\s% à Concarneau, −4,8\s% à Carnac\./);
+  await expect(page.locator("#couverture")).toHaveText(/11 années communes sur 11\. Entrées déclarées de 2019 à 2024\s: Musée de la pêche, \+0,8\s%\s; Musée de préhistoire Miln-le-Rouzic, −4,8\s%\./);
+  // Les deux chiffres de l'année choisie, sous leurs barres, dès le premier écran.
   await expect(year(page, 2024)).toBeInViewport({ ratio: 0.9 });
+  for (const [side, said] of [["a", /42\s814\s*43,2\s%/], ["b", /34\s933\s*14,8\s%/]] as const) {
+    const figures = year(page, 2024).locator(`.${side} .figures`);
+    await expect(figures).toHaveText(said);
+    await expect(figures).toBeInViewport({ ratio: 1 });
+  }
+  await expect(year(page, 2023).locator(".a .figures")).toBeHidden();
+  // Un nom composé ne se coupe pas au trait d'union : ni dans le cartel, ni dans la phrase, ni dans l'évolution.
+  for (const width of [320, 360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const place of ["#cartel-b h2", "#phrase", "#couverture"]) {
+      const compound = page.locator(`${place} .tied`);
+      await expect(compound).toHaveText("Miln-le-Rouzic");
+      expect(await compound.evaluate((e) => e.getClientRects().length), `${place} à ${width} px`).toBe(1);
+    }
+  }
+});
+
+test("deux musées de même nom ou de même ville : chacun est nommé et distingué", async ({ page }) => {
+  for (const [a, b, first, second] of [
+    ["6938102", "6938603", /^Musée des [Bb]eaux-[Aa]rts/, "Confluences"],
+    ["1601501", "2923201", "(Angoulême)", "(Quimper)"],
+    ["1610201", "1610202", "(1610201)", "(1610202)"],
+  ] as const) {
+    await open(page, link(a, b));
+    await expect(answer(page)).toContainText(first);
+    await expect(answer(page)).toContainText(second);
+    await expect(answer(page)).not.toContainText("à Lyon");
+  }
 });
 
 for (const lang of ["", "en/"]) test(`C1, sans JavaScript ${lang}`, async ({ browser, baseURL }) => {
@@ -49,6 +78,7 @@ test("C3 : Dinan, un total à 0 ou une ligne absente sont des cadres vides", asy
   }
   await year(page, 2019).click();
   await expect(right(page)).toContainText(/19\s080/);
+  await expect(year(page, 2019).locator(".b .figures")).toHaveText(/19\s080\s*100\s%/);
   await expect(page.locator("main")).not.toContainText(/\b0 entrée/);
 });
 
@@ -76,7 +106,7 @@ for (const [name, ref, y, said] of [
   await open(page, link(CONCARNEAU, ref, y));
   await expect(right(page)).toHaveText(said);
   if (ref === "2614601" || ref === "7218102") await expect(right(page)).not.toContainText(/\d\s\d{3}/);
-  if (ref === "3536002") await expect(answer(page)).toContainText("aucune entrée gratuite n'est déclarée à Vitré");
+  if (ref === "3536002") await expect(answer(page)).toContainText("aucune entrée gratuite déclarée");
   if (ref === "1038703") await expect(page.locator("#cartel-b")).toContainText("Musée de la Renaissance en Champagne");
 });
 
@@ -84,7 +114,7 @@ test("C10 : une référence sans son zéro initial, un nom qui change avec l'ann
   await open(page, link("810501", "7510508", 2021));
   await expect(page).toHaveURL(/a=0810501/);
   await expect(page.locator("#cartel-b")).toContainText("Galerie d'Anatomie comparée et de Paléontologie");
-  await expect(page.locator("#cartel-b")).toContainText("nommé « muséum national d'histoire naturelle » dans le fichier");
+  await expect(page.locator("#cartel-b")).toContainText("nommé « Muséum national d'histoire naturelle » dans le fichier");
   await year(page, 2022).click();
   await expect(page.locator("#cartel-b h2")).toHaveText("Muséum national d'histoire naturelle");
   await expect(right(page)).toContainText("Le périmètre compté a probablement changé");
@@ -154,7 +184,7 @@ test("C13 : clavier seul à 360 px, deux musées, une année, l'affiche", async 
 
   await page.locator("[value='2024']").focus();
   await page.keyboard.press("ArrowUp");
-  await expect(answer(page)).toContainText("En 2023");
+  await expect(answer(page)).toContainText("en 2023");
   await expect(page.locator("[value='2023']")).toBeFocused();
   await page.locator("#faire").focus();
   await page.keyboard.press("Enter");
@@ -228,7 +258,7 @@ test("latence et erreur : la page reste lisible, puis Réessayer", async ({ page
   await page.route("**/api/v1/compare?*", (route) => route.abort());
   await page.goto(link(CONCARNEAU, BREST));
   await expect(page.locator("#etat")).toHaveText("Ce musée n'a pas pu être chargé.");
-  await expect(answer(page)).toContainText("Concarneau");
+  await expect(answer(page)).toContainText("Musée de la pêche");
   await page.unroute("**/api/v1/compare?*");
   await page.route("**/api/v1/compare?*", async (route) => { await new Promise((done) => setTimeout(done, 400)); await route.continue(); });
   await page.getByRole("button", { name: "Réessayer" }).click();
@@ -251,10 +281,10 @@ test("langue : la paire suit ; adresse inconnue : 404 avec un retour", async ({ 
   await open(page, link(CONCARNEAU, BREST, 2019));
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/\/en\/\?a=2903901&b=2901901&y=2019/);
-  await expect(answer(page)).toContainText("In 2019");
+  await expect(answer(page)).toContainText("in 2019");
   expect((await page.goto("rien"))!.status()).toBe(404);
   await page.getByRole("link", { name: "Revenir au face-à-face" }).click();
-  await expect(answer(page)).toContainText("Concarneau");
+  await expect(answer(page)).toContainText("Musée de la pêche");
 });
 
 for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucune cible trop petite à ${width} px`, async ({ page }) => {

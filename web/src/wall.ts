@@ -60,7 +60,7 @@ async function list(more = false): Promise<void> {
 async function comparables(): Promise<void> {
   const { facing, here, lang } = room, t = TEXT[lang], asked = room;
   const box = $("comparables");
-  $("comparables-titre").textContent = t.similarTo(facing.city);
+  $("comparables-titre").textContent = t.similarTo(capital(nameAt(facing, facing.years.at(-1)!.year).name));
   $("comparables-regle").textContent = t.loading;
   box.innerHTML = "";
   try {

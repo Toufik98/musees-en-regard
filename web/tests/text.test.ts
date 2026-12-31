@@ -2,21 +2,24 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, withYear } from "../src/link.ts";
 import { method } from "../src/method.ts";
-import { count, evolution, pairNotes, perimeter, sentence, TEXT, yearNotes } from "../src/text.ts";
+import { count, evolution, pairNotes, perimeter, sentence, share, TEXT, yearNotes } from "../src/text.ts";
+import { tied } from "../src/view.ts";
 import { change, EMPTY, meta, pair } from "./pair.ts";
 
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 test("C1 et C2 : phrase et évolution de la paire de départ, dans les deux langues", () => {
-  assert.equal(plain(sentence(pair(), 2024, "fr")), "En 2024, 43,2 % des entrées déclarées sont gratuites à Concarneau, 14,8 % à Carnac.");
-  assert.equal(sentence(pair(), 2024, "en"), "In 2024, 43.2% of reported admissions are free in Concarneau, 14.8% in Carnac.");
-  assert.equal(plain(evolution(pair(), "fr")), "De 2019 à 2024, entrées déclarées : +0,8 % à Concarneau, −4,8 % à Carnac.");
+  assert.equal(plain(sentence(pair(), 2024, "fr")), "Musée de la pêche, 43,2 % d'entrées gratuites en 2024. Musée de préhistoire Miln-le-Rouzic, 14,8 %.");
+  assert.equal(plain(sentence(pair(), 2024, "en")), "Musée de la pêche, 43.2% free admissions in 2024. Musée de préhistoire Miln-le-Rouzic, 14.8%.");
+  assert.equal(plain(evolution(pair(), "fr")), "Entrées déclarées de 2019 à 2024 : Musée de la pêche, +0,8 % ; Musée de préhistoire Miln-le-Rouzic, −4,8 %.");
   assert.equal(plain(count(1246, "fr")), "1 246");
 });
 
 test("une année vide n'est ni un zéro ni expliquée", () => {
   const p = change(pair(), "b", 2024, EMPTY);
-  assert.equal(plain(sentence(p, 2024, "fr")), "En 2024, 43,2 % des entrées déclarées sont gratuites à Concarneau. À Carnac, pas de donnée utilisable.");
+  assert.equal(plain(sentence(p, 2024, "fr")), "Musée de la pêche, 43,2 % d'entrées gratuites en 2024. Musée de préhistoire Miln-le-Rouzic, pas de donnée utilisable.");
+  const q = change(pair(), "a", 2024, EMPTY);
+  assert.equal(plain(sentence(q, 2024, "fr")), "Musée de la pêche, pas de donnée utilisable en 2024. Musée de préhistoire Miln-le-Rouzic, 14,8 % d'entrées gratuites.");
   change(p, "a", 2024, EMPTY);
   assert.equal(sentence(p, 2024, "fr"), "En 2024, aucun des deux musées n'a de donnée utilisable.");
   assert.deepEqual(yearNotes(p.a.years.at(-1)!, "fr"), ["Le fichier ne dit pas pourquoi."]);
@@ -26,25 +29,48 @@ test("une année vide n'est ni un zéro ni expliquée", () => {
 
 test("C8 : zéro entrée gratuite déclarée ne devient pas une part de 0 %", () => {
   const p = change(pair(), "a", 2024, { free: 0, paid: 42814, free_share_pct: 0, notes: ["free_zero"] });
-  assert.equal(plain(sentence(p, 2024, "fr")), "En 2024, aucune entrée gratuite n'est déclarée à Concarneau ; 14,8 % des entrées déclarées sont gratuites à Carnac.");
-  assert.match(sentence(p, 2024, "en"), /^In 2024, no free admissions are reported in Concarneau; 14\.8% of/);
-  change(p, "b", 2024, EMPTY);
-  assert.equal(sentence(p, 2024, "fr"), "En 2024, aucune entrée gratuite n'est déclarée à Concarneau. À Carnac, pas de donnée utilisable.");
-  assert.ok(pairNotes(p, "fr").some((n) => n.includes("nulle ou non mesurée")));
+  assert.equal(plain(sentence(p, 2024, "fr")), "Musée de la pêche, aucune entrée gratuite déclarée en 2024. Musée de préhistoire Miln-le-Rouzic, 14,8 % d'entrées gratuites.");
+  assert.equal(plain(sentence(p, 2024, "en")), "Musée de la pêche, no free admissions reported in 2024. Musée de préhistoire Miln-le-Rouzic, 14.8% free admissions.");
+  assert.deepEqual(pairNotes(p, "fr").museums.map((m) => [m.side, m.name, m.notes.map(plain)]), [["a", "Musée de la pêche", ["2024 : aucune entrée gratuite déclarée, nulle ou non mesurée."]]]);
 });
 
-test("aucune année commune ; même ville : le nom, puis la référence", () => {
+test("100 % seulement si aucune entrée n'est payante", () => {
+  const y = pair().a.years[0]!;
+  assert.equal(plain(share({ ...y, total: 12000, free: 12000, paid: 0, free_share_pct: 100 }, "fr")), "100 %");
+  assert.equal(plain(share({ ...y, total: 16479, free: 16478, paid: 1, free_share_pct: 100 }, "fr")), "100,0 %");
+  assert.equal(share({ ...y, free: 0, free_share_pct: 0 }, "en"), "0.0%");
+});
+
+test("le musée est nommé, jamais sa ville seule ; deux noms pareils se distinguent", () => {
   const p = pair();
   p.shared_years = [];
   assert.equal(sentence(p, 2024, "fr"), TEXT.fr.noShared);
-  const q = pair();
-  q.b.city = q.a.city;
-  assert.match(sentence(q, 2024, "fr"), /pour Musée de la pêche, .* pour Musée de préhistoire/);
+  const same = (city: string) => {
+    const q = pair();
+    q.b.names = q.a.names.map((n) => ({ ...n }));
+    q.b.city = city;
+    return plain(sentence(q, 2024, "fr"));
+  };
+  assert.equal(same("Carnac"), "Musée de la pêche (Concarneau), 43,2 % d'entrées gratuites en 2024. Musée de la pêche (Carnac), 14,8 %.");
+  assert.equal(same("Concarneau"), "Musée de la pêche (2903901), 43,2 % d'entrées gratuites en 2024. Musée de la pêche (5603401), 14,8 %.");
+});
+
+test("noms : majuscule initiale partout, noms composés d'un seul tenant", () => {
+  const p = change(pair(), "a", 2022, { perimeter: [{ level: "probable", change: "grouping", role: "main", with: [{ ref: "7511609", name: "musée de l'homme", city: "Paris" }] }] });
+  p.b.names = [{ from: 2014, to: 2021, name: "galerie d'anatomie", in_file: false }, { from: 2022, to: 2024, name: "muséum", in_file: true }];
+  const said = pairNotes(p, "fr").museums.map((m) => plain(m.notes.join(" ")));
+  assert.match(said[0]!, /comprend probablement aussi Musée de l'homme \(Paris\)/);
+  assert.match(said[1]!, /désigne : Galerie d'anatomie\./);
+  const twin = change(pair(), "a", 2018, { perimeter: [{ level: "probable", change: "grouping", role: "main", with: [{ ref: "1610202", name: "musée de la pêche", city: "Cognac" }] }] });
+  assert.match(plain(pairNotes(twin, "fr").museums[0]!.notes[0]!), /aussi Musée de la pêche \(Cognac, 1610202\)/);
+  assert.equal(tied("Musée Miln-le-Rouzic"), 'Musée <span class="tied">Miln-le-Rouzic</span>');
+  assert.equal(tied("Miln-le-Rouzic, 14,8 %."), '<span class="tied">Miln-le-Rouzic</span>, 14,8 %.');
+  assert.equal(tied("Saintes-Maries-de-la-Mer <b>"), "Saintes-Maries-de-la-Mer &lt;b&gt;");
 });
 
 test("périmètre : prouvé et probable ne s'écrivent pas pareil, et suivent le pourcentage", () => {
   const other = [{ ref: "0000000", name: "maison", city: "Lyon" }];
-  assert.equal(plain(perimeter({ level: "proven", change: "grouping", role: "main", with: other }, "fr")), "Le périmètre compté a changé : le total comprend aussi maison (Lyon).");
+  assert.equal(plain(perimeter({ level: "proven", change: "grouping", role: "main", with: other }, "fr")), "Le périmètre compté a changé : le total comprend aussi Maison (Lyon).");
   for (const change of ["grouping", "split", "transfer"] as const) for (const role of ["main", "linked"] as const) {
     assert.match(perimeter({ level: "probable", change, role, with: other }, "fr"), /probablement/);
     assert.match(perimeter({ level: "probable", change, role, with: other }, "en"), /probably/);
@@ -52,7 +78,7 @@ test("périmètre : prouvé et probable ne s'écrivent pas pareil, et suivent le
   }
   const p = pair();
   p.evolution!.a.perimeter_changed = true;
-  assert.match(evolution(p, "fr"), /Concarneau \(périmètre changé .*ce n'est pas une évolution de la fréquentation\)/);
+  assert.match(evolution(p, "fr"), /\+0,8.% \(périmètre changé .*ce n'est pas une évolution de la fréquentation\)/);
 });
 
 test("C14 : mots à ne pas écrire", () => {

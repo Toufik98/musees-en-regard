@@ -10,7 +10,7 @@
   --edge: .75rem;
   --axis: 3.5rem;
   --pad: .7rem;
-  --thick: 1.4rem;
+  --thick: 1.2rem;
   color-scheme: light;
 }
 *, ::before, ::after { box-sizing: border-box; }
@@ -19,6 +19,7 @@ body { margin: 0; color: #fff; font: 400 1rem/1.5 "Work Sans", Arial, sans-serif
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 [hidden] { display: none !important; }
+.tied { white-space: nowrap; }
 a { color: inherit; text-underline-offset: .2em; }
 button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -30,11 +31,11 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .top p:not(.home) { display: none; }
 .lang { margin-left: auto; }
 .lang, .home a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.claim { font-size: 1.15rem; line-height: 1.35; font-weight: 500; text-wrap: pretty; }
+.claim { font-size: 1.05rem; line-height: 1.35; font-weight: 500; text-wrap: balance; }
 .status:not(:empty) { font-size: .875rem; padding-block: .3rem 0; }
 
 /* Deux toiles blanches ; entre elles, les années écrites sur le mur. */
-.duel { position: relative; margin-top: 1.25rem; color: var(--ink); }
+.duel { position: relative; margin-top: .75rem; color: var(--ink); }
 .defs { position: absolute; width: 0; height: 0; }
 .duel::before, .duel::after { content: ""; position: absolute; top: 0; bottom: 0; width: calc(50% - var(--edge) - var(--axis) / 2); background: #fff; box-shadow: 0 .5rem 1.5rem rgb(40 5 10 / .45); }
 .duel::before { left: var(--edge); }
@@ -54,14 +55,18 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .ref { font-weight: 400; }
 .file, .domains { font-size: .8rem; line-height: 1.35; color: var(--soft); }
 .domains { display: none; }
-.row { position: relative; align-items: center; min-height: 1.75rem; cursor: pointer; }
+.row { position: relative; align-items: center; min-height: 1.6rem; cursor: pointer; }
 .row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.half { display: flex; align-items: center; gap: .75rem; align-self: stretch; padding-block: .22rem; }
+.half { display: flex; flex-direction: column; justify-content: center; align-self: stretch; padding-block: .2rem; }
 .half.a { padding-left: var(--pad); }
 .half.b { padding-right: var(--pad); }
-.bar { flex: 1; min-width: 0; height: var(--thick); display: block; overflow: hidden; }
-.figures { display: none; }
-.year { text-align: center; color: #fff; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; line-height: 1.75rem; }
+.bar { flex: none; width: 100%; min-width: 0; height: var(--thick); display: block; overflow: hidden; }
+/* Sur téléphone, l'année choisie écrit ses valeurs sous ses deux barres. */
+.figures { display: none; gap: .5rem; padding-inline: .4rem; font-size: .8rem; line-height: 1.4; }
+.row:has(:checked) .figures { display: flex; }
+.half.a { flex-direction: column-reverse; }
+.half.a .figures { justify-content: flex-end; }
+.year { text-align: center; color: #fff; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; line-height: 1.6rem; }
 .year i { font-style: normal; position: absolute; }
 .row:hover .half { background: #f6efe9; }
 .row:has(:checked) .half { background: #f0e2d8; }
@@ -95,6 +100,7 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .key.paid { background: repeating-linear-gradient(135deg, #fff 0 1.5px, transparent 1.5px 5px); }
 .key.void { border-style: dashed; }
 .remarks { font-size: .9rem; }
+.remarks ul { list-style: disc; padding-left: 1.1rem; }
 .remarks:empty { display: none; }
 .remarks li + li { margin-top: .3rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
@@ -177,7 +183,10 @@ td[colspan] { color: var(--soft); }
   .tickets, .frames { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
   .row { min-height: 2.1rem; }
   .year { font-size: 1.1rem; line-height: 2.1rem; }
-  .figures { display: flex; flex-direction: column; flex: none; width: 4.2rem; font-size: .8rem; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; }
+  .duel { margin-top: 1.25rem; }
+  .half, .half.a { flex-direction: row; justify-content: flex-start; align-items: center; gap: .75rem; }
+  .bar { flex: 1; width: auto; }
+  .figures, .row:has(:checked) .figures { display: flex; flex-direction: column; flex: none; gap: 0; padding: 0; width: 4.2rem; font-size: .8rem; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; }
   .half.b .figures { text-align: right; }
   .none { color: var(--soft); }
 }
@@ -187,7 +196,8 @@ td[colspan] { color: var(--soft); }
   .name { font-size: 3.1rem; }
   .name.medium { font-size: 2.6rem; }
   .name.long { font-size: 1.9rem; }
-  .figures { width: 8rem; flex-direction: row; gap: .6rem; justify-content: flex-start; font-size: .95rem; }
+  .figures, .row:has(:checked) .figures { width: 8rem; flex-direction: row; gap: .6rem; font-size: .95rem; }
+  .half.a .figures { justify-content: flex-start; }
   .half.b .figures { justify-content: flex-end; }
   .tickets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .frames { grid-template-columns: repeat(6, minmax(0, 1fr)); }

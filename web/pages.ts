@@ -48,7 +48,7 @@ export function home(source: Source, lang: Lang): string {
   const { pair } = source;
   const fr = lang === "fr", t = TEXT[lang];
   const foot = (side: "a" | "b") => `<div class="${side}"><div id="lecture-${side}" class="reading">${view.reading(pair[side], YEAR, lang)}</div><button type="button" class="link" data-change="${side}">${fr ? "Changer de musée" : "Change museum"}</button></div>`;
-  const body = `<p id="phrase" class="claim">${view.escape(sentence(pair, YEAR, lang))}</p>
+  const body = `<p id="phrase" class="claim">${view.tied(sentence(pair, YEAR, lang))}</p>
 <p id="etat" class="status" role="status"></p><button type="button" id="reessayer" class="button quiet" hidden>${t.retry}</button>
 <section class="duel" aria-label="${fr ? "Face-à-face" : "Face to face"}">
 <svg class="defs" aria-hidden="true"><defs>${(["a", "b"] as const).map((side) => `<pattern id="hachures-${side}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(${side === "a" ? 45 : -45})"><rect class="line-${side}" width="2.2" height="6"/></pattern>`).join("")}</defs></svg>
@@ -58,9 +58,9 @@ export function home(source: Source, lang: Lang): string {
 </section>
 <div class="under">
 <p class="legend"><span><i class="key free"></i>${t.free}</span><span><i class="key paid"></i>${t.paid}</span><span><i class="key void"></i>${t.empty}</span></p>
-<p id="couverture"><strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${view.escape(evolution(pair, lang))}</p>
+<p id="couverture"><strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${view.tied(evolution(pair, lang))}</p>
 <p id="echelle">${t.scale(count(longest(pair), lang))} ${t.disrupted}</p>
-<ul id="reserves" class="remarks">${pairNotes(pair, lang).map((n) => `<li>${view.escape(n)}</li>`).join("")}</ul>
+<ul id="reserves" class="remarks">${view.remarks(pairNotes(pair, lang))}</ul>
 <details class="values"><summary>${t.allValues}</summary><div class="scroll" tabindex="0" role="region" aria-label="${t.allValues}"><table id="valeurs">${view.table(pair, lang)}</table></div></details>
 <div class="actions"><button type="button" id="faire" class="button">${fr ? "Faire l'affiche" : "Make the poster"}</button><button type="button" id="copier" class="button quiet">${fr ? "Copier le lien" : "Copy link"}</button><a id="csv" class="button quiet" href="${BASE}api/v1/compare.csv?a=${pair.a.ref}&amp;b=${pair.b.ref}" download>${fr ? "Télécharger le CSV" : "Download CSV"}</a></div>
 <p id="lien-etat" class="status" role="status"></p><input id="lien" class="copy" readonly hidden aria-label="${fr ? "Lien à copier" : "Link to copy"}">

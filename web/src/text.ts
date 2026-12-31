@@ -48,7 +48,7 @@ const FR = {
   goneBoth: "Ces deux musées ne sont pas dans le fichier\u00a0: voici la paire de départ.",
   chooseSide: { a: "Choisir le musée de gauche", b: "Choisir le musée de droite" },
   facing: (name: string, city: string) => `En face\u00a0: ${name}, ${city}.`,
-  similarTo: (city: string) => `Comparables au musée d'en face, ${city}`,
+  similarTo: (name: string) => `Comparables au musée d'en face, ${name}`,
   similarRule: "Au moins un domaine en commun, et des entrées entre la moitié et le double la dernière année commune. D'abord ceux qui partagent le plus d'années, puis les plus proches en taille.",
   noSimilar: {
     no_domain: "Pas de proposition\u00a0: le catalogue ne donne aucun domaine pour le musée d'en face. Le choix reste libre ci-dessous.",
@@ -111,7 +111,7 @@ const EN: typeof FR = {
   goneBoth: "Neither museum is in the file, so here is the starting pair.",
   chooseSide: { a: "Choose the museum on the left", b: "Choose the museum on the right" },
   facing: (name, city) => `Facing: ${name}, ${city}.`,
-  similarTo: (city) => `Similar to the facing museum, ${city}`,
+  similarTo: (name) => `Similar to the facing museum, ${name}`,
   similarRule: "At least one domain in common, and between half and twice the admissions in the last shared year. Museums sharing the most years come first, then the closest in size.",
   noSimilar: {
     no_domain: "No suggestion: the catalogue gives no domain for the facing museum. You can still choose any museum below.",
@@ -143,40 +143,45 @@ const EN: typeof FR = {
 };
 export const TEXT = { fr: FR, en: EN };
 
-const place = (n: Neighbour) => `${n.name}${n.city ? ` (${n.city})` : ""}`;
+/** Un autre musée cité. S'il porte le nom de celui dont on parle (« self »), sa référence les distingue. */
+const place = (n: Neighbour, self = "") => {
+  const where = [n.city, n.name.toLowerCase() === self.toLowerCase() && n.ref].filter(Boolean).join(", ");
+  return `${capital(n.name)}${where ? ` (${where})` : ""}`;
+};
 
-/** Où se joue l'année : la ville, ou le nom si les deux musées sont dans la même ville. */
+/** « 100 % » seulement si aucune entrée n'est payante : une part arrondie garde sa décimale. */
+export const share = (y: Year, lang: Lang): string => y.paid === 0 ? `100${lang === "fr" ? NBSP : ""}%` : percent(y.free_share_pct!, lang);
+
+/** Le musée, jamais sa ville seule : un chiffre donné « à Paris » se lirait comme celui de tout Paris.
+ * Deux noms pareils se distinguent par la ville, ou par la référence dans la même ville. */
 export function label(pair: Pick<Compare, "a" | "b">, side: Side, year: number): string {
-  const museum = pair[side];
-  return pair.a.city === pair.b.city ? capital(nameAt(museum, year).name) + (pair.a.name === pair.b.name ? ` ${museum.ref}` : "") : museum.city;
+  const [name, other] = [pair[side], pair[side === "a" ? "b" : "a"]].map((museum) => capital(nameAt(museum, year).name)) as [string, string];
+  if (name.toLowerCase() !== other.toLowerCase()) return name;
+  return `${name} (${pair.a.city === pair.b.city ? pair[side].ref : pair[side].city})`;
 }
 
-/** La phrase du face-à-face. */
+/** Le chiffre d'un musée. « short » ne garde que la part, quand la phrase vient de dire de quoi. */
+function claim(y: Year, lang: Lang, short = false): string {
+  const fr = lang === "fr";
+  if (y.free_share_pct === null) return fr ? "pas de donnée utilisable" : "no usable data";
+  // Zéro entrée gratuite déclarée : nulle ou non mesurée, donc jamais « 0 % d'entrées gratuites ».
+  if (y.free === 0) return fr ? "aucune entrée gratuite déclarée" : "no free admissions reported";
+  return share(y, lang) + (short ? "" : fr ? " d'entrées gratuites" : " free admissions");
+}
+export const claimIn = (y: Year, lang: Lang): string => capital(`${claim(y, lang)} ${lang === "fr" ? "en" : "in"}${NBSP}${y.year}`);
+
+/** La phrase du face-à-face : chaque musée, puis son chiffre. L'année n'est dite qu'une fois. */
 export function sentence(pair: Compare, year: number, lang: Lang): string {
-  const t = TEXT[lang];
-  if (!pair.shared_years.length) return t.noShared;
-  const [a, b] = (["a", "b"] as const).map((side) => ({ at: label(pair, side, year), y: yearOf(pair[side], year) })) as [{ at: string; y: Year }, { at: string; y: Year }];
-  const same = pair.a.city === pair.b.city;
-  const [to, of] = lang === "fr" ? [same ? " pour " : " à ", "des entrées déclarées sont gratuites"] : [same ? " for " : " in ", "of reported admissions are free"];
-  const known = [a, b].filter((x) => x.y.free_share_pct !== null);
-  const start = lang === "fr" ? `En ${year}, ` : `In ${year}, `;
-  if (!known.length) return lang === "fr" ? `En ${year}, aucun des deux musées n'a de donnée utilisable.` : `In ${year}, neither museum has usable data.`;
-  // Zéro entrée gratuite déclarée : nulle ou non mesurée, donc jamais « 0 % des entrées sont gratuites ».
-  const none = (x: { y: Year }) => x.y.free === 0;
-  if (known.some(none)) {
-    const said = known.map((x) => none(x) ? `${lang === "fr" ? "aucune entrée gratuite n'est déclarée" : "no free admissions are reported"}${to}${x.at}` : `${percent(x.y.free_share_pct!, lang)} ${of}${to}${x.at}`).join(lang === "fr" ? " ; " : "; ");
-    const missing = known.length === 2 ? null : known[0] === a ? b : a;
-    return `${start}${said}.${missing ? ` ${capital(to.trim())} ${missing.at}, ${lang === "fr" ? "pas de donnée utilisable" : "no usable data"}.` : ""}`;
-  }
-  const first = `${start}${percent(known[0]!.y.free_share_pct!, lang)} ${of}${to}${known[0]!.at}`;
-  if (known.length === 2) return `${first}, ${percent(b.y.free_share_pct!, lang)}${to}${b.at}.`;
-  const other = known[0] === a ? b : a;
-  return lang === "fr" ? `${first}. ${capital(to.trim())} ${other.at}, pas de donnée utilisable.` : `${first}. ${capital(to.trim())} ${other.at}, no usable data.`;
+  const fr = lang === "fr";
+  if (!pair.shared_years.length) return TEXT[lang].noShared;
+  const [a, b] = [yearOf(pair.a, year), yearOf(pair.b, year)];
+  if (a.free_share_pct === null && b.free_share_pct === null) return fr ? `En ${year}, aucun des deux musées n'a de donnée utilisable.` : `In ${year}, neither museum has usable data.`;
+  return `${label(pair, "a", year)}, ${claim(a, lang)} ${fr ? "en" : "in"}${NBSP}${year}. ${label(pair, "b", year)}, ${claim(b, lang, Boolean(a.free))}.`;
 }
 
 /** Changement de périmètre : dit s'il est prouvé ou seulement probable, et avec quelles lignes. */
-export function perimeter(p: Perimeter, lang: Lang): string {
-  const who = list(p.with.map(place), lang);
+export function perimeter(p: Perimeter, lang: Lang, self = ""): string {
+  const who = list(p.with.map((n) => place(n, self)), lang);
   const maybe = p.level === "probable";
   if (lang === "fr") {
     const w = maybe ? " probablement" : "";
@@ -189,15 +194,18 @@ export function perimeter(p: Perimeter, lang: Lang): string {
 }
 
 /** Ce qu'il faut savoir d'une année, dans l'ordre d'importance. */
-export function yearNotes(y: Year, lang: Lang): string[] {
+export function yearNotes(y: Year, lang: Lang, self = ""): string[] {
   const t = TEXT[lang];
   if (y.state === "inconsistent") return [`${t.inconsistent}.`];
   if (y.state === "duplicate") return [`${t.duplicate}.`];
   const found = y.state === "no_data" ? [t.noReason, ...(y.missing?.workbook === "closed" ? [t.workbookClosed] : [])] : [];
-  found.push(...y.perimeter.map((p) => perimeter(p, lang)));
+  found.push(...y.perimeter.map((p) => perimeter(p, lang, self)));
   if (y.notes.includes("free_zero")) found.push(`${t.freeZero}.`);
   if (y.notes.includes("share_break")) found.push(t.shareBreak);
-  if (y.identical_total_with.length) found.push(lang === "fr" ? `Même total que ${list(y.identical_total_with.map(place), lang)}.` : `Same total as ${list(y.identical_total_with.map(place), lang)}.`);
+  if (y.identical_total_with.length) {
+    const who = list(y.identical_total_with.map((n) => place(n, self)), lang);
+    found.push(lang === "fr" ? `Même total que ${who}.` : `Same total as ${who}.`);
+  }
   return found;
 }
 
@@ -206,42 +214,43 @@ export function fileName(museum: Museum, year: number, lang: Lang): string {
   const shown = nameAt(museum, year);
   if (shown.in_file) return "";
   const other = museum.file_name ?? museum.names.find((n) => n.in_file)?.name;
-  return other ? TEXT[lang].named(other) : TEXT[lang].unnamed;
+  return other ? TEXT[lang].named(capital(other)) : TEXT[lang].unnamed;
 }
 
-/** Réserves de la paire entière, pour la page et pour l'affiche. */
-export function pairNotes(pair: Compare, lang: Lang): string[] {
-  const t = TEXT[lang], fr = lang === "fr";
-  const found: string[] = [];
+/** Réserves de la paire entière, pour la page et pour l'affiche : celles des deux musées, puis celles de chacun. */
+export interface Notes { both: string[]; museums: { side: Side; name: string; notes: string[] }[] }
+export function pairNotes(pair: Compare, lang: Lang): Notes {
+  const t = TEXT[lang], fr = lang === "fr", colon = fr ? `${NBSP}: ` : ": ";
   const years = pair.a.years.map((y) => y.year);
   const last = pair.shared_years.at(-1) ?? years.at(-1)!;
-  for (const side of ["a", "b"] as const) {
-    const museum = pair[side];
-    const who = label(pair, side, last);
+  const museums = (["a", "b"] as const).map((side) => {
+    const museum = pair[side], notes: string[] = [];
     const at = (test: (y: Year) => boolean) => museum.years.filter(test).map((y) => y.year);
-    const say = (list_: number[], text: string) => { if (list_.length) found.push(`${who}, ${list(list_, lang)}${fr ? NBSP : ""}: ${text}`); };
-    for (const y of museum.years) for (const p of y.perimeter) { const text = perimeter(p, lang); say([y.year], text.charAt(0).toLowerCase() + text.slice(1)); }
-    if (museum.linked_to) found.push(`${who}${fr ? NBSP : ""}: ${t.linked(place(museum.linked_to))}`);
+    const say = (when: number[], text: string) => { if (when.length) notes.push(`${list(when, lang)}${colon}${text}`); };
+    for (const y of museum.years) for (const p of y.perimeter) { const text = perimeter(p, lang, nameAt(museum, y.year).name); say([y.year], text.charAt(0).toLowerCase() + text.slice(1)); }
+    if (museum.linked_to) notes.push(t.linked(place(museum.linked_to, nameAt(museum, last).name)));
     say(at((y) => y.state === "inconsistent"), `${t.inconsistent.toLowerCase()}.`);
     say(at((y) => y.state === "duplicate"), fr ? "deux déclarations la même année, non affichées." : "two entries for the same year, not shown.");
     say(at((y) => y.notes.includes("free_zero")), fr ? "aucune entrée gratuite déclarée, nulle ou non mesurée." : "no free admissions reported, none or not measured.");
-    say(at((y) => y.notes.includes("share_break")), fr ? "part gratuite à plus de 50 points de l'année précédente disponible ; le fichier n'en donne pas la raison." : "free share more than 50 points from the previous available year; the file does not give the reason.");
-    const names = museum.names.filter((n) => n.name !== nameAt(museum, last).name);
-    for (const n of names) found.push(fr ? `De ${n.from} à ${n.to}, la ligne de ${who} désigne : ${n.name}.` : `From ${n.from} to ${n.to}, the row for ${who} is: ${n.name}.`);
+    say(at((y) => y.notes.includes("share_break")), fr ? "part gratuite à plus de 50 points de l'année précédente disponible. Le fichier n'en donne pas la raison." : "free share more than 50 points from the previous available year. The file does not give the reason.");
+    for (const n of museum.names.filter((n) => n.name !== nameAt(museum, last).name)) notes.push(fr ? `De ${n.from} à ${n.to}, la ligne désigne${colon}${capital(n.name)}.` : `From ${n.from} to ${n.to}, the row is: ${capital(n.name)}.`);
     const named = fileName(museum, last, lang);
-    if (named) found.push(`${capital(nameAt(museum, last).name)}${fr ? NBSP : ""}: ${named}.`);
-  }
-  if (pair.identical_total_years.length) found.push(fr ? `Totaux identiques en ${list(pair.identical_total_years, lang)} : ne pas les additionner.` : `Identical totals in ${list(pair.identical_total_years, lang)}: do not add them up.`);
-  if (pair.comparability && !pair.comparability.similar_size) found.push(fr ? `Tailles très différentes : rapport de 1 à ${decimal(pair.comparability.size_ratio, lang)} en ${pair.comparability.year}.` : `Very different sizes: a ratio of 1 to ${decimal(pair.comparability.size_ratio, lang)} in ${pair.comparability.year}.`);
-  if (pair.warnings.includes("no_shared_domain")) found.push(fr ? "Aucun domaine en commun." : "No domain in common.");
-  return found;
+    if (named) notes.push(`${capital(named)}.`);
+    return { side, name: label(pair, side, last), notes };
+  });
+  const both: string[] = [];
+  if (pair.identical_total_years.length) both.push(fr ? `Totaux identiques en ${list(pair.identical_total_years, lang)}${colon}ne pas les additionner.` : `Identical totals in ${list(pair.identical_total_years, lang)}: do not add them up.`);
+  if (pair.comparability && !pair.comparability.similar_size) both.push(fr ? `Tailles très différentes${colon}rapport de 1 à ${decimal(pair.comparability.size_ratio, lang)} en ${pair.comparability.year}.` : `Very different sizes: a ratio of 1 to ${decimal(pair.comparability.size_ratio, lang)} in ${pair.comparability.year}.`);
+  if (pair.warnings.includes("no_shared_domain")) both.push(fr ? "Aucun domaine en commun." : "No domain in common.");
+  return { both, museums: museums.filter((m) => m.notes.length) };
 }
 
 /** Évolution sur les années communes. Un périmètre changé retire son sens au pourcentage : le dire avec lui. */
+const changed = (change: { total_change_pct: number; perimeter_changed: boolean }, lang: Lang) => signed(change.total_change_pct, lang)
+  + (change.perimeter_changed ? (lang === "fr" ? " (périmètre changé ou probablement changé, ce n'est pas une évolution de la fréquentation)" : " (scope changed or probably changed, this is not a change in attendance)") : "");
+const span = (e: { from: number; to: number }, lang: Lang) => lang === "fr" ? `Entrées déclarées de ${e.from} à ${e.to}${NBSP}: ` : `Reported admissions from ${e.from} to ${e.to}: `;
 export function evolution(pair: Compare, lang: Lang): string {
   const e = pair.evolution;
-  if (!e) return "";
-  const fr = lang === "fr", same = pair.a.city === pair.b.city;
-  const one = (side: Side) => `${signed(e[side].total_change_pct, lang)}${fr ? (same ? " pour " : " à ") : same ? " for " : " in "}${label(pair, side, e.to)}${e[side].perimeter_changed ? (fr ? " (périmètre changé ou probablement changé : ce n'est pas une évolution de la fréquentation)" : " (scope changed or probably changed: this is not a change in attendance)") : ""}`;
-  return fr ? `De ${e.from} à ${e.to}, entrées déclarées : ${one("a")}, ${one("b")}.` : `From ${e.from} to ${e.to}, reported admissions: ${one("a")}, ${one("b")}.`;
+  return e ? `${span(e, lang)}${label(pair, "a", e.to)}, ${changed(e.a, lang)}${lang === "fr" ? NBSP : ""}; ${label(pair, "b", e.to)}, ${changed(e.b, lang)}.` : "";
 }
+export const evolutionOf = (pair: Compare, side: Side, lang: Lang): string => pair.evolution ? `${span(pair.evolution, lang)}${changed(pair.evolution[side], lang)}.` : "";
