@@ -219,7 +219,9 @@ def test_wall_filters(get):
 
 @pytest.mark.parametrize(("query", "ref", "in_file"), [
     ("aquarium", "7511201", "musée national de l'histoire et des cultures de l'immigration"), ("cultures taurines", "3018907", "musée du vieux Nîmes"),
-    ("arts du cognac", "1610202", "musée municipal du Cognac"), ("jardin hiver", "5763101", "musée de la faïence et des techniques faïencières")])
+    ("arts du cognac", "1610202", "musée municipal du Cognac"), ("jardin hiver", "5763101", "musée de la faïence et des techniques faïencières"),
+    ("uniforme", "1307901", "musée de la Légion étrangère"), ("cornec", "2926101", "écomusée des monts d'Arrée"),
+    ("chaume", "4417501", "musées du parc naturel régional de Brière"), ("atelier rodin", "9204802", "musée Rodin")])
 def test_search_finds_the_name_of_the_place(get, query, ref, in_file):
     found = {museum["ref"]: museum for museum in get("/museums", q=query)["museums"]}
     assert found[ref]["file_name"] == in_file == get(f"/museums/{ref}")["file_name"] and not found[ref]["show_ref"]

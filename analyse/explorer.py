@@ -42,7 +42,8 @@ RETROGRADES = {
     ("7511201", 2015): "témoin de 30 %, baisse près de trois fois plus grande que la ligne liée",
 }
 # Le CSV applique le nom actuel, souvent celui du musée de rattachement, à toutes les lignes et à toutes les années.
-# Sont relues ici toutes les lignes qui partagent leur nom avec une autre de la même ville alors que le classeur 2001-2016 les nomme autrement.
+# Sont relues ici toutes les lignes que le classeur 2001-2016 nomme autrement et qui portent le même nom qu'une autre de la même ville,
+# ou qu'une ligne reliée (lien_avec ou fiche Muséofile commune) de n'importe quelle ville.
 CLASSEUR = "classeur 2001-2016 : « {} »"
 NOMS_A_AFFICHER = [  # référence, première année, dernière année, nom, décision, source
     ("7510403", 2014, 2024, "Crypte archéologique du parvis Notre-Dame", "remplacé", CLASSEUR.format("Crypte Archéologique du Parvis Notre-Dame")),
@@ -63,6 +64,13 @@ NOMS_A_AFFICHER = [  # référence, première année, dernière année, nom, dé
     ("6938602", 2014, 2024, "Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet", "remplacé", CLASSEUR.format("Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet")),
     ("1038702", 2014, 2024, "Musée historique de Troyes et de la Champagne", "remplacé", CLASSEUR.format("Musée Historique de Troyes et de la Champagne")),
     ("1038703", 2014, 2024, "musée de la Renaissance en Champagne", "gardé", CLASSEUR.format("Musée de la Bonneterie") + " ; ligne de rattachement, date du changement de nom inconnue"),
+    ("1307901", 2014, 2024, "Musée de l'Uniforme - Musée de la Légion étrangère", "remplacé", CLASSEUR.format("Musée de l'Uniforme - Musée de la Légion Etrangère")),
+    ("2926101", 2014, 2024, "Écomusée des monts d'Arrée - Maison Cornec", "remplacé", CLASSEUR.format("Ecomusée des Monts d'Arrée - Maison Cornec")),
+    ("2903801", 2014, 2024, "écomusée des monts d'Arrée", "gardé", CLASSEUR.format("Ecomusée des Monts d'Arrée - Moulins de Kerouat") + " ; ligne de rattachement, Maison Cornec comptée avec elle en 2016"),
+    ("4417501", 2014, 2024, "Musée du Chaume, Kerhinet (Parc naturel régional de Brière)", "remplacé", CLASSEUR.format("Musée du Chaume/Kerhinet - PNR Brière")),
+    ("9204802", 2014, 2024, "Musée-Atelier Rodin", "remplacé", CLASSEUR.format("Musée - Atelier Rodin")),
+    ("7510703", 2014, 2024, "musée Rodin", "gardé", CLASSEUR.format("Musée National Auguste Rodin") + ", même lieu"),
+    ("8313704", 2014, 2024, "musée national de la marine", "gardé", CLASSEUR.format("Musée National de la Marine de Toulon") + ", même musée, la ville le distingue"),
 ]
 CAS_REFERENCE = ["1729904", "1729905", "2901902", "5618101", "7511618", "8313704", "7218102", "1305201", "1038703", "1038704", "2614601", "2505605", "7101404", "2716501"]
 

@@ -166,7 +166,7 @@ En 2024, 44 noms sont portés par plusieurs lignes (223 lignes), dont 5 dans la 
 | `7510403` | Crypte archéologique du parvis Notre-Dame | 142 103 |
 | `7511402` | Les Catacombes | 607 730 |
 
-**Règle** : relire toute ligne qui partage son nom avec une autre de la même ville alors que le classeur la nomme autrement. Quinze lignes sont dans ce cas. Dix prennent le nom du classeur :
+**Règle** : relire toute ligne que le classeur nomme autrement et qui porte le même nom qu'une autre de la même ville, ou qu'une ligne reliée de n'importe quelle ville (`lien_avec` ou fiche Muséofile commune). Vingt-deux lignes sont dans ce cas. Quatorze prennent le nom du classeur :
 
 | Référence | Ville | Nom affiché |
 | --- | --- | --- |
@@ -180,11 +180,14 @@ En 2024, 44 noms sont portés par plusieurs lignes (223 lignes), dont 5 dans la 
 | `5763101` | Sarreguemines | Jardin d'Hiver, Musée de la Faïence |
 | `6938602` | Lyon | Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet |
 | `1038702` | Troyes | Musée historique de Troyes et de la Champagne |
+| `1307901` | Puyloubier | Musée de l'Uniforme - Musée de la Légion étrangère |
+| `2926101` | Saint-Rivoal | Écomusée des monts d'Arrée - Maison Cornec |
+| `4417501` | Saint-Lyphard | Musée du Chaume, Kerhinet (Parc naturel régional de Brière) |
+| `9204802` | Meudon | Musée-Atelier Rodin |
 
-Cinq gardent le nom du CSV, car ce sont les lignes de rattachement : `7511202`, `1610201`, `4900701`, `5763102` et `1038703`. Cette dernière s'appelle « Musée de la Bonneterie » dans le classeur ; la date du changement de nom est inconnue.
+Huit gardent le nom du CSV. Sept sont des lignes de rattachement : `7511202`, `1610201`, `4900701`, `5763102`, `2903801`, `7510703` et `1038703`. La huitième est `8313704`, le musée national de la marine à Toulon, que sa ville distingue. `1038703` s'appelle « Musée de la Bonneterie » dans le classeur ; la date du changement de nom est inconnue.
 
 - **Reste ambigu** : à Rochefort, `1729904` et `1729905` portent le même nom, et `1729905` n'est pas dans le classeur. Afficher la référence.
-- **Hors de la règle**, car la ville les distingue : `1307901` (Musée de l'Uniforme, Puyloubier), `2926101` (Maison Cornec, Saint-Rivoal), `4417501` (Musée du Chaume, Saint-Lyphard) et `9204802` (Musée-Atelier Rodin, Meudon) portent aussi le nom de leur musée de rattachement.
 
 `analyse/noms.csv` donne les noms de ces lignes et de celles du Muséum, avec les années où ils valent, la décision et la source. Pour la Crypte et les Catacombes, les sites officiels confirment que ces lieux sont distincts ; le lien entre code et lieu vient du classeur.
 

@@ -144,11 +144,14 @@ def test_every_museum_can_be_named(full):
 
 RENAMED = {"7511201": "Aquarium tropical", "7511203": "Établissement public de la Porte Dorée", "1610202": "Musée des Arts du Cognac",
            "3018907": "Musée des Cultures Taurines", "4900704": "Galerie David d'Angers", "5763101": "Jardin d'Hiver, Musée de la Faïence",
-           "1038702": "Musée historique de Troyes", "6938602": "Muséum d'histoire naturelle", "7510403": "Crypte archéologique", "7511402": "Les Catacombes"}
+           "1038702": "Musée historique de Troyes", "6938602": "Muséum d'histoire naturelle", "7510403": "Crypte archéologique", "7511402": "Les Catacombes",
+           # Autre ville que leur musée de rattachement, qui leur prêtait aussi son nom.
+           "1307901": "Musée de l'Uniforme", "2926101": "Écomusée des monts d'Arrée - Maison Cornec", "4417501": "Musée du Chaume",
+           "9204802": "Musée-Atelier Rodin"}
 
 
 def test_no_line_borrows_the_name_of_another(full, monkeypatch):
-    """Même nom et même ville dans le fichier, autre nom dans le classeur : la ligne doit être relue dans noms.csv."""
+    """Même nom qu'une ligne de la même ville ou reliée, autre nom dans le classeur : la ligne doit être relue dans noms.csv."""
     assert full[1]["names_to_review"] == []
     found = {museum["ref"]: museum for museum in full[0]}
     for ref, name in RENAMED.items():
@@ -156,7 +159,8 @@ def test_no_line_borrows_the_name_of_another(full, monkeypatch):
     # Sans la relecture, la règle retrouve ces lignes et celles dont le nom est gardé exprès.
     kept = museums.reviewed("regroupements")
     monkeypatch.setattr(museums, "reviewed", lambda name: kept if name == "regroupements" else [])
-    assert set(museums.build(*map(sample, PARTS), 2026)[1]["names_to_review"]) == {*RENAMED, "1038703", "1610201", "4900701", "5763102", "7511202"}
+    assert set(museums.build(*map(sample, PARTS), 2026)[1]["names_to_review"]) == {
+        *RENAMED, "1038703", "1610201", "4900701", "5763102", "7511202", "2903801", "7510703", "8313704"}
 
 
 def test_reviewed_names_say_what_they_do(full):
