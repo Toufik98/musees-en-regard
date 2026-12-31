@@ -1,0 +1,2075 @@
+{
+ "sources": {
+  "museofile": {
+   "url": "https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/museofile.csv",
+   "ressource_data_gouv": "5ccd6238-4fb0-4b2c-b14a-581909489320",
+   "licence": "Licence Ouverte v2.0 (lov2)",
+   "fiche_data_gouv": "https://www.data.gouv.fr/datasets/musees-de-france-base-museofile",
+   "producteur": "Ministère de la Culture",
+   "extrait_le": "2026-12-31T11:07:06+00:00",
+   "etag": "\"6dc10395ca92e9293a97ce951a9a697c\"",
+   "publie_le": "Mon, 28 Dec 2026 02:02:27 GMT",
+   "octets_origine": 3368463,
+   "sha256_origine": "d89c3ccdb93dfe0c702343aa0ca27d48fc8418fbcddaa06007067e0fc3832505",
+   "fichier": "museofile_reduit.csv",
+   "sha256_fichier": "16bb6a4068dd0651335d3edbe20f5740a4e13d6732e89153f88a65830804a7dc"
+  },
+  "frequentation": {
+   "url": "https://ministere-culture.s3.sbg.io.cloud.ovh.net/FREQ_MUSEES/ENTREES_ET_CATEGORIES_DE_PUBLIC.csv",
+   "ressource_data_gouv": "7708e380-e7f8-4b56-936a-5d2a262d852d",
+   "licence": "Licence Ouverte (fr-lo)",
+   "fiche_data_gouv": "https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1",
+   "producteur": "Ministère de la Culture",
+   "extrait_le": "2026-12-31T11:07:06+00:00",
+   "etag": "\"84072e8842b7a7f7178b8cecffb7f98c\"",
+   "publie_le": "Mon, 28 Dec 2026 18:03:48 GMT",
+   "octets_origine": 1726850,
+   "sha256_origine": "b44aa86207bccf9badd44b22b7b5a508e80bac597ffc23d8ce16e45492f430a6",
+   "fichier": "frequentation.csv",
+   "sha256_fichier": "b44aa86207bccf9badd44b22b7b5a508e80bac597ffc23d8ce16e45492f430a6"
+  },
+  "historique": {
+   "url": "https://static.data.gouv.fr/resources/frequentation-des-musees-de-france-1/20250827-121955/frequentation-totale-mdf-2001-a-2016-data-def9.xlsx",
+   "ressource_data_gouv": "4cf7f64a-a107-409b-afc9-06972425b1a5",
+   "licence": "Licence Ouverte (fr-lo)",
+   "fiche_data_gouv": "https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1",
+   "producteur": "Ministère de la Culture",
+   "extrait_le": "2026-12-31T11:52:11+00:00",
+   "etag": "\"0905dca9528ce4e059a08452a1f3c4a0\"",
+   "publie_le": "Tue, 20 Oct 2026 10:18:49 GMT",
+   "octets_origine": 429944,
+   "sha256_origine": "705f541f0853fa9404da3ff981b7bae3f3dccfccbd8b01a1607bfc6b8f41a19d",
+   "fichier": "historique.csv",
+   "sha256_fichier": "caae193add3b24df0bdaff6c757c7bc02a2d8cd34895109516c02d3f9767f7c0"
+  }
+ },
+ "colonnes_museofile_gardees": [
+  "Identifiant",
+  "Nom_officiel",
+  "Ville",
+  "Departement",
+  "Region",
+  "Categorie",
+  "Domaine_thematique",
+  "Date_de_mise_a_jour",
+  "Coordonnees",
+  "Date_arrete_attribution_appellation"
+ ],
+ "schema": {
+  "brut": [
+   {
+    "colonne": "IDPatrimostat",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "IDMuseofile",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "region",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "departement",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "dateappellation",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "ferme",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "anneefermeture",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "nom_du_musee",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "lien_avec",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "ville",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "codeInseeCommune",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "annee",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "payant",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "gratuit",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "total",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "individuel",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "scolaires",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "groupes_hors_scolaires",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "moins_18_ans_hors_scolaires",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "_18_25_ans",
+    "type": "VARCHAR"
+   }
+  ],
+  "museofile": [
+   {
+    "colonne": "Identifiant",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Nom_officiel",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Ville",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Departement",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Region",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Categorie",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Domaine_thematique",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Date_de_mise_a_jour",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Coordonnees",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "Date_arrete_attribution_appellation",
+    "type": "VARCHAR"
+   }
+  ],
+  "historique": [
+   {
+    "colonne": "mesure",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "ref",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "annee",
+    "type": "INTEGER"
+   },
+   {
+    "colonne": "valeur",
+    "type": "VARCHAR"
+   },
+   {
+    "colonne": "nombre",
+    "type": "BIGINT"
+   }
+  ]
+ },
+ "grain": "frequentation : une ligne par musée (IDPatrimostat) et par année ; museofile : une ligne par musée (Identifiant)",
+ "volumes": {
+  "frequentation": {
+   "lignes": 12292,
+   "musees": 1246,
+   "identifiants_museofile": 1226,
+   "cles": 12290,
+   "debut": 2014,
+   "fin": 2024
+  },
+  "museofile": {
+   "lignes": 1215,
+   "cles": 1215,
+   "sans_coordonnees": 1,
+   "derniere_mise_a_jour": "2026-12-21"
+  },
+  "historique": {
+   "musees": 1241,
+   "debut": 2001,
+   "fin": 2016
+  }
+ },
+ "par_annee": [
+  {
+   "annee": 2014,
+   "lignes": 1170,
+   "utilisables": 1004,
+   "sans_donnee": 165,
+   "incoherents": 1,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 127,
+   "fermes_avec_entrees": 42,
+   "entrees_brutes": 64606704
+  },
+  {
+   "annee": 2015,
+   "lignes": 1133,
+   "utilisables": 982,
+   "sans_donnee": 151,
+   "incoherents": 0,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 118,
+   "fermes_avec_entrees": 42,
+   "entrees_brutes": 61543364
+  },
+  {
+   "annee": 2016,
+   "lignes": 1118,
+   "utilisables": 996,
+   "sans_donnee": 122,
+   "incoherents": 0,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 109,
+   "fermes_avec_entrees": 42,
+   "entrees_brutes": 58971364
+  },
+  {
+   "annee": 2017,
+   "lignes": 1107,
+   "utilisables": 993,
+   "sans_donnee": 104,
+   "incoherents": 10,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 99,
+   "fermes_avec_entrees": 38,
+   "entrees_brutes": 61268603
+  },
+  {
+   "annee": 2018,
+   "lignes": 1152,
+   "utilisables": 1026,
+   "sans_donnee": 123,
+   "incoherents": 3,
+   "doublons": 0,
+   "total_vide": 1,
+   "marques_fermes": 112,
+   "fermes_avec_entrees": 39,
+   "entrees_brutes": 65964548
+  },
+  {
+   "annee": 2019,
+   "lignes": 1155,
+   "utilisables": 1015,
+   "sans_donnee": 139,
+   "incoherents": 1,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 117,
+   "fermes_avec_entrees": 42,
+   "entrees_brutes": 65933388
+  },
+  {
+   "annee": 2020,
+   "lignes": 1100,
+   "utilisables": 944,
+   "sans_donnee": 152,
+   "incoherents": 4,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 104,
+   "fermes_avec_entrees": 32,
+   "entrees_brutes": 23819133
+  },
+  {
+   "annee": 2021,
+   "lignes": 1157,
+   "utilisables": 988,
+   "sans_donnee": 165,
+   "incoherents": 0,
+   "doublons": 4,
+   "total_vide": 1,
+   "marques_fermes": 118,
+   "fermes_avec_entrees": 36,
+   "entrees_brutes": 31029788
+  },
+  {
+   "annee": 2022,
+   "lignes": 1103,
+   "utilisables": 958,
+   "sans_donnee": 145,
+   "incoherents": 0,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 104,
+   "fermes_avec_entrees": 27,
+   "entrees_brutes": 62397742
+  },
+  {
+   "annee": 2023,
+   "lignes": 1057,
+   "utilisables": 908,
+   "sans_donnee": 149,
+   "incoherents": 0,
+   "doublons": 0,
+   "total_vide": 0,
+   "marques_fermes": 102,
+   "fermes_avec_entrees": 25,
+   "entrees_brutes": 68977529
+  },
+  {
+   "annee": 2024,
+   "lignes": 1040,
+   "utilisables": 882,
+   "sans_donnee": 156,
+   "incoherents": 2,
+   "doublons": 0,
+   "total_vide": 1,
+   "marques_fermes": 96,
+   "fermes_avec_entrees": 18,
+   "entrees_brutes": 71192245
+  }
+ ],
+ "vides_categories": {
+  "lignes": 12292,
+  "individuel": 10765,
+  "scolaires": 10852,
+  "groupes_hors_scolaires": 10724,
+  "moins_18_ans_hors_scolaires": 6677,
+  "_18_25_ans": 5202,
+  "somme_des_publics_egale_total": 8392,
+  "publics_complets": 9059
+ },
+ "doublons": [
+  {
+   "ref": "1305201",
+   "nom": "musée Frédéric Mistral",
+   "annee": 2021,
+   "totaux": [
+    848,
+    848
+   ]
+  },
+  {
+   "ref": "7218102",
+   "nom": "musée de la reine Bérengère",
+   "annee": 2021,
+   "totaux": [
+    8433,
+    8463
+   ]
+  }
+ ],
+ "coherence": {
+  "totaux_positifs": 10721,
+  "somme_exacte": 10700,
+  "somme_fausse": 19,
+  "total_double": 17,
+  "zero_avec_detail": 0,
+  "total_vide": 3,
+  "negatifs": 0
+ },
+ "sommes_fausses": [
+  {
+   "annee": 2014,
+   "ref": "3211901",
+   "nom": "musée archéologique",
+   "payant": 7138,
+   "gratuit": 2112,
+   "total": 18500
+  },
+  {
+   "annee": 2017,
+   "ref": "2614601",
+   "nom": "musée départemental du château",
+   "payant": 117440,
+   "gratuit": 30093,
+   "total": 295066
+  },
+  {
+   "annee": 2017,
+   "ref": "2A00403",
+   "nom": "musée palais Fesch",
+   "payant": 21490,
+   "gratuit": 19797,
+   "total": 82574
+  },
+  {
+   "annee": 2017,
+   "ref": "3417901",
+   "nom": "musée archéologique Paul Soyris",
+   "payant": 316,
+   "gratuit": 1954,
+   "total": 4540
+  },
+  {
+   "annee": 2017,
+   "ref": "3801201",
+   "nom": "musée des antiquités gallo-romaines",
+   "payant": 4496,
+   "gratuit": 1475,
+   "total": 11942
+  },
+  {
+   "annee": 2017,
+   "ref": "3851601",
+   "nom": "musée Hébert, d'Uckermann",
+   "payant": 0,
+   "gratuit": 40151,
+   "total": 80302
+  },
+  {
+   "annee": 2017,
+   "ref": "3904101",
+   "nom": "musée de l'artisanat jurassien",
+   "payant": 0,
+   "gratuit": 16000,
+   "total": 32000
+  },
+  {
+   "annee": 2017,
+   "ref": "4221804",
+   "nom": "musée de la mine",
+   "payant": 33155,
+   "gratuit": 42865,
+   "total": 152040
+  },
+  {
+   "annee": 2017,
+   "ref": "6834701",
+   "nom": "musée du sapeur-pompier",
+   "payant": 4476,
+   "gratuit": 923,
+   "total": 10798
+  },
+  {
+   "annee": 2017,
+   "ref": "7300802",
+   "nom": "musée archéologique",
+   "payant": 0,
+   "gratuit": 140,
+   "total": 280
+  },
+  {
+   "annee": 2017,
+   "ref": "8946401",
+   "nom": "Musée-Galerie Carnot",
+   "payant": 0,
+   "gratuit": 1010,
+   "total": 2020
+  },
+  {
+   "annee": 2018,
+   "ref": "2915101",
+   "nom": "musée des jacobins",
+   "payant": 7757,
+   "gratuit": 3131,
+   "total": 21776
+  },
+  {
+   "annee": 2018,
+   "ref": "7101404",
+   "nom": "muséum d'histoire naturelle",
+   "payant": 556,
+   "gratuit": 2384,
+   "total": 11760
+  },
+  {
+   "annee": 2018,
+   "ref": "8902402",
+   "nom": "musée d'art et d'histoire Saint-Germain",
+   "payant": 0,
+   "gratuit": 31269,
+   "total": 62538
+  },
+  {
+   "annee": 2019,
+   "ref": "2505605",
+   "nom": "musée de la résistance et de la déportation",
+   "payant": 56260,
+   "gratuit": 0,
+   "total": 112520
+  },
+  {
+   "annee": 2020,
+   "ref": "0600401",
+   "nom": "musée Picasso",
+   "payant": 27200,
+   "gratuit": 15975,
+   "total": 86350
+  },
+  {
+   "annee": 2020,
+   "ref": "0921101",
+   "nom": "musée d'archéologie",
+   "payant": 5980,
+   "gratuit": 0,
+   "total": 11960
+  },
+  {
+   "annee": 2020,
+   "ref": "2716501",
+   "nom": "musée du verre François Décorchemont",
+   "payant": 0,
+   "gratuit": 1727,
+   "total": 6908
+  },
+  {
+   "annee": 2020,
+   "ref": "6754401",
+   "nom": "musée Westercamp",
+   "payant": 177,
+   "gratuit": 714,
+   "total": 1782
+  }
+ ],
+ "jointure_museofile": [
+  {
+   "annee": 2014,
+   "musees": 1170,
+   "avec_identifiant": 1168,
+   "retrouves": 1152,
+   "taux_pct": 98.5
+  },
+  {
+   "annee": 2015,
+   "musees": 1133,
+   "avec_identifiant": 1131,
+   "retrouves": 1115,
+   "taux_pct": 98.4
+  },
+  {
+   "annee": 2016,
+   "musees": 1118,
+   "avec_identifiant": 1116,
+   "retrouves": 1106,
+   "taux_pct": 98.9
+  },
+  {
+   "annee": 2017,
+   "musees": 1107,
+   "avec_identifiant": 1105,
+   "retrouves": 1095,
+   "taux_pct": 98.9
+  },
+  {
+   "annee": 2018,
+   "musees": 1152,
+   "avec_identifiant": 1150,
+   "retrouves": 1139,
+   "taux_pct": 98.9
+  },
+  {
+   "annee": 2019,
+   "musees": 1155,
+   "avec_identifiant": 1153,
+   "retrouves": 1143,
+   "taux_pct": 99.0
+  },
+  {
+   "annee": 2020,
+   "musees": 1100,
+   "avec_identifiant": 1098,
+   "retrouves": 1088,
+   "taux_pct": 98.9
+  },
+  {
+   "annee": 2021,
+   "musees": 1155,
+   "avec_identifiant": 1153,
+   "retrouves": 1142,
+   "taux_pct": 98.9
+  },
+  {
+   "annee": 2022,
+   "musees": 1103,
+   "avec_identifiant": 1101,
+   "retrouves": 1093,
+   "taux_pct": 99.1
+  },
+  {
+   "annee": 2023,
+   "musees": 1057,
+   "avec_identifiant": 1055,
+   "retrouves": 1048,
+   "taux_pct": 99.1
+  },
+  {
+   "annee": 2024,
+   "musees": 1040,
+   "avec_identifiant": 1038,
+   "retrouves": 1035,
+   "taux_pct": 99.5
+  }
+ ],
+ "identifiants_non_retrouves": [
+  {
+   "museofile": "M0069",
+   "nom": "musée Goupil",
+   "ville": "BORDEAUX",
+   "ferme": "NON",
+   "lignes": 10,
+   "derniere_annee": 2023
+  },
+  {
+   "museofile": "M01216",
+   "nom": null,
+   "ville": "TROYES",
+   "ferme": null,
+   "lignes": 1,
+   "derniere_annee": 2024
+  },
+  {
+   "museofile": "M0135",
+   "nom": "musée de la sidérurgie en Bourgogne du nord",
+   "ville": "BUFFON",
+   "ferme": "NON",
+   "lignes": 7,
+   "derniere_annee": 2024
+  },
+  {
+   "museofile": "M0217",
+   "nom": "musée Saint-Nicolas",
+   "ville": "VITRE",
+   "ferme": "NON",
+   "lignes": 1,
+   "derniere_annee": 2015
+  },
+  {
+   "museofile": "M0263",
+   "nom": "musée municipal",
+   "ville": "STE MAURE DE TOURAINE",
+   "ferme": "NON",
+   "lignes": 3,
+   "derniere_annee": 2021
+  },
+  {
+   "museofile": "M0285",
+   "nom": "musée du Gâtinais",
+   "ville": "MONTARGIS",
+   "ferme": "NON",
+   "lignes": 4,
+   "derniere_annee": 2023
+  },
+  {
+   "museofile": "M0413",
+   "nom": "musée des automates",
+   "ville": "NEUILLY SUR SEINE",
+   "ferme": "NON",
+   "lignes": 10,
+   "derniere_annee": 2023
+  },
+  {
+   "museofile": "M0568",
+   "nom": "musée des transports",
+   "ville": "TOULOUSE",
+   "ferme": "NON",
+   "lignes": 2,
+   "derniere_annee": 2015
+  },
+  {
+   "museofile": "M0951",
+   "nom": "musée Sobirats",
+   "ville": "CARPENTRAS",
+   "ferme": "NON",
+   "lignes": 10,
+   "derniere_annee": 2023
+  },
+  {
+   "museofile": "M1018",
+   "nom": "musée du vieux Pommiers",
+   "ville": "POMMIERS EN FOREZ",
+   "ferme": "OUI",
+   "lignes": 11,
+   "derniere_annee": 2024
+  },
+  {
+   "museofile": "M1022",
+   "nom": "musée folklorique du vieux Saint-Etienne",
+   "ville": "ST ETIENNE",
+   "ferme": "NON",
+   "lignes": 2,
+   "derniere_annee": 2015
+  },
+  {
+   "museofile": "M1082",
+   "nom": "musée de la Dombes",
+   "ville": "VILLARS LES DOMBES",
+   "ferme": "NON",
+   "lignes": 9,
+   "derniere_annee": 2023
+  },
+  {
+   "museofile": "M7004",
+   "nom": "galerie de minéralogie et de géologie (muséum national d'histoire naturelle)",
+   "ville": "PARIS",
+   "ferme": "NON",
+   "lignes": 8,
+   "derniere_annee": 2021
+  },
+  {
+   "museofile": "M7005",
+   "nom": "galerie d'entomologie (muséum national d'histoire naturelle)",
+   "ville": "PARIS",
+   "ferme": "NON",
+   "lignes": 8,
+   "derniere_annee": 2021
+  },
+  {
+   "museofile": "M7006",
+   "nom": "grande galerie de l'évolution (muséum national d'histoire naturelle)",
+   "ville": "PARIS",
+   "ferme": "NON",
+   "lignes": 8,
+   "derniere_annee": 2021
+  },
+  {
+   "museofile": "M7008",
+   "nom": "musée de l'homme (muséum national d'histoire naturelle)",
+   "ville": "PARIS",
+   "ferme": "NON",
+   "lignes": 8,
+   "derniere_annee": 2021
+  },
+  {
+   "museofile": "M7009",
+   "nom": null,
+   "ville": "PARIS",
+   "ferme": null,
+   "lignes": 7,
+   "derniere_annee": 2020
+  },
+  {
+   "museofile": "M7034",
+   "nom": "musée aquarium",
+   "ville": "CREYSSE",
+   "ferme": "NON",
+   "lignes": 3,
+   "derniere_annee": 2022
+  },
+  {
+   "museofile": null,
+   "nom": null,
+   "ville": "METZ",
+   "ferme": null,
+   "lignes": 22,
+   "derniere_annee": 2024
+  }
+ ],
+ "identifiant_partage": [
+  {
+   "museofile": "M5026",
+   "refs": 6,
+   "liste": "1729904,1729905,2901902,5618101,7511618,8313704",
+   "annees": 11
+  },
+  {
+   "museofile": "M1104",
+   "refs": 3,
+   "liste": "7510307,7510403,7511402",
+   "annees": 11
+  },
+  {
+   "museofile": "M5084",
+   "refs": 3,
+   "liste": "7511201,7511202,7511203",
+   "annees": 11
+  },
+  {
+   "museofile": "M0198",
+   "refs": 2,
+   "liste": "2903801,2926101",
+   "annees": 10
+  },
+  {
+   "museofile": "M0304",
+   "refs": 2,
+   "liste": "1038702,1038703",
+   "annees": 11
+  },
+  {
+   "museofile": "M0458",
+   "refs": 2,
+   "liste": "3018904,3018907",
+   "annees": 11
+  },
+  {
+   "museofile": "M0533",
+   "refs": 2,
+   "liste": "5763101,5763102",
+   "annees": 11
+  },
+  {
+   "museofile": "M0746",
+   "refs": 2,
+   "liste": "4416801,4417501",
+   "annees": 7
+  },
+  {
+   "museofile": "M0748",
+   "refs": 2,
+   "liste": "4900701,4900704",
+   "annees": 11
+  },
+  {
+   "museofile": "M0822",
+   "refs": 2,
+   "liste": "1610201,1610202",
+   "annees": 11
+  },
+  {
+   "museofile": "M5044",
+   "refs": 2,
+   "liste": "7510703,9204802",
+   "annees": 11
+  },
+  {
+   "museofile": "M7042",
+   "refs": 2,
+   "liste": "6938602,6938603",
+   "annees": 11
+  },
+  {
+   "museofile": "M9003",
+   "refs": 2,
+   "liste": "1300501,1307901",
+   "annees": 11
+  }
+ ],
+ "references_mal_formees": [
+  {
+   "ref": "810501",
+   "nom": "musée Arthur Rimbaud",
+   "annee": "2022"
+  }
+ ],
+ "ferme_constant_par_musee": {
+  "musees": 1246,
+  "valeur_variable": 1
+ },
+ "museofile_sans_frequentation": 7,
+ "sites_lies": [
+  {
+   "annee": 2014,
+   "lignes_liees": 25,
+   "avec_entrees": 15,
+   "sans_donnee": 10,
+   "meme_total_que_la_tete": 0,
+   "superieures_a_la_tete": 3
+  },
+  {
+   "annee": 2015,
+   "lignes_liees": 23,
+   "avec_entrees": 12,
+   "sans_donnee": 11,
+   "meme_total_que_la_tete": 0,
+   "superieures_a_la_tete": 3
+  },
+  {
+   "annee": 2016,
+   "lignes_liees": 22,
+   "avec_entrees": 11,
+   "sans_donnee": 11,
+   "meme_total_que_la_tete": 0,
+   "superieures_a_la_tete": 3
+  },
+  {
+   "annee": 2017,
+   "lignes_liees": 20,
+   "avec_entrees": 10,
+   "sans_donnee": 10,
+   "meme_total_que_la_tete": 0,
+   "superieures_a_la_tete": 5
+  },
+  {
+   "annee": 2018,
+   "lignes_liees": 17,
+   "avec_entrees": 6,
+   "sans_donnee": 11,
+   "meme_total_que_la_tete": 0,
+   "superieures_a_la_tete": 5
+  },
+  {
+   "annee": 2019,
+   "lignes_liees": 23,
+   "avec_entrees": 10,
+   "sans_donnee": 13,
+   "meme_total_que_la_tete": 1,
+   "superieures_a_la_tete": 6
+  },
+  {
+   "annee": 2020,
+   "lignes_liees": 24,
+   "avec_entrees": 9,
+   "sans_donnee": 15,
+   "meme_total_que_la_tete": 1,
+   "superieures_a_la_tete": 6
+  },
+  {
+   "annee": 2021,
+   "lignes_liees": 24,
+   "avec_entrees": 8,
+   "sans_donnee": 16,
+   "meme_total_que_la_tete": 0,
+   "superieures_a_la_tete": 6
+  },
+  {
+   "annee": 2022,
+   "lignes_liees": 22,
+   "avec_entrees": 8,
+   "sans_donnee": 14,
+   "meme_total_que_la_tete": 1,
+   "superieures_a_la_tete": 6
+  },
+  {
+   "annee": 2023,
+   "lignes_liees": 25,
+   "avec_entrees": 12,
+   "sans_donnee": 13,
+   "meme_total_que_la_tete": 1,
+   "superieures_a_la_tete": 5
+  },
+  {
+   "annee": 2024,
+   "lignes_liees": 29,
+   "avec_entrees": 14,
+   "sans_donnee": 15,
+   "meme_total_que_la_tete": 1,
+   "superieures_a_la_tete": 2
+  }
+ ],
+ "codes_historique": [
+  {
+   "annee": 2001,
+   "musees": 1241,
+   "nombres": 915,
+   "nc": 29,
+   "f": 81,
+   "so": 5,
+   "retrait": 0,
+   "vides": 211,
+   "zeros": 3
+  },
+  {
+   "annee": 2002,
+   "musees": 1241,
+   "nombres": 950,
+   "nc": 31,
+   "f": 92,
+   "so": 4,
+   "retrait": 0,
+   "vides": 164,
+   "zeros": 2
+  },
+  {
+   "annee": 2003,
+   "musees": 1241,
+   "nombres": 1005,
+   "nc": 35,
+   "f": 114,
+   "so": 5,
+   "retrait": 0,
+   "vides": 82,
+   "zeros": 0
+  },
+  {
+   "annee": 2004,
+   "musees": 1241,
+   "nombres": 978,
+   "nc": 49,
+   "f": 140,
+   "so": 9,
+   "retrait": 0,
+   "vides": 65,
+   "zeros": 3
+  },
+  {
+   "annee": 2005,
+   "musees": 1241,
+   "nombres": 972,
+   "nc": 46,
+   "f": 156,
+   "so": 10,
+   "retrait": 0,
+   "vides": 57,
+   "zeros": 4
+  },
+  {
+   "annee": 2006,
+   "musees": 1241,
+   "nombres": 992,
+   "nc": 46,
+   "f": 153,
+   "so": 6,
+   "retrait": 0,
+   "vides": 44,
+   "zeros": 2
+  },
+  {
+   "annee": 2007,
+   "musees": 1241,
+   "nombres": 1011,
+   "nc": 32,
+   "f": 155,
+   "so": 5,
+   "retrait": 0,
+   "vides": 38,
+   "zeros": 1
+  },
+  {
+   "annee": 2008,
+   "musees": 1241,
+   "nombres": 1031,
+   "nc": 31,
+   "f": 140,
+   "so": 5,
+   "retrait": 0,
+   "vides": 34,
+   "zeros": 0
+  },
+  {
+   "annee": 2009,
+   "musees": 1241,
+   "nombres": 1023,
+   "nc": 39,
+   "f": 145,
+   "so": 1,
+   "retrait": 0,
+   "vides": 33,
+   "zeros": 1
+  },
+  {
+   "annee": 2010,
+   "musees": 1241,
+   "nombres": 1020,
+   "nc": 40,
+   "f": 145,
+   "so": 5,
+   "retrait": 1,
+   "vides": 30,
+   "zeros": 1
+  },
+  {
+   "annee": 2011,
+   "musees": 1241,
+   "nombres": 1004,
+   "nc": 57,
+   "f": 151,
+   "so": 4,
+   "retrait": 1,
+   "vides": 23,
+   "zeros": 2
+  },
+  {
+   "annee": 2012,
+   "musees": 1241,
+   "nombres": 997,
+   "nc": 57,
+   "f": 159,
+   "so": 0,
+   "retrait": 0,
+   "vides": 27,
+   "zeros": 1
+  },
+  {
+   "annee": 2013,
+   "musees": 1241,
+   "nombres": 983,
+   "nc": 69,
+   "f": 166,
+   "so": 2,
+   "retrait": 0,
+   "vides": 21,
+   "zeros": 4
+  },
+  {
+   "annee": 2014,
+   "musees": 1241,
+   "nombres": 979,
+   "nc": 83,
+   "f": 151,
+   "so": 2,
+   "retrait": 2,
+   "vides": 24,
+   "zeros": 3
+  },
+  {
+   "annee": 2015,
+   "musees": 1241,
+   "nombres": 975,
+   "nc": 95,
+   "f": 150,
+   "so": 1,
+   "retrait": 0,
+   "vides": 20,
+   "zeros": 6
+  },
+  {
+   "annee": 2016,
+   "musees": 1241,
+   "nombres": 944,
+   "nc": 121,
+   "f": 151,
+   "so": 1,
+   "retrait": 0,
+   "vides": 24,
+   "zeros": 5
+  }
+ ],
+ "codes_historique_libelles": [
+  {
+   "valeur": "F",
+   "n": 2249
+  },
+  {
+   "valeur": "NC",
+   "n": 860
+  },
+  {
+   "valeur": "SO",
+   "n": 65
+  },
+  {
+   "valeur": "Retrait d'appelaltion",
+   "n": 2
+  },
+  {
+   "valeur": "Retrait d'appellation",
+   "n": 2
+  },
+  {
+   "valeur": "Transfert à Marseille - MUCEM",
+   "n": 1
+  },
+  {
+   "valeur": "Transfert à Nice",
+   "n": 1
+  }
+ ],
+ "recouvrement_2014_2016": [
+  {
+   "valeur_historique": "nombre",
+   "musees_annees": 2884,
+   "absents_du_csv": 39,
+   "zero_dans_csv": 5,
+   "positifs_dans_csv": 2840,
+   "identiques": 2781
+  },
+  {
+   "valeur_historique": "F",
+   "musees_annees": 452,
+   "absents_du_csv": 64,
+   "zero_dans_csv": 366,
+   "positifs_dans_csv": 22,
+   "identiques": 0
+  },
+  {
+   "valeur_historique": "NC",
+   "musees_annees": 299,
+   "absents_du_csv": 165,
+   "zero_dans_csv": 32,
+   "positifs_dans_csv": 102,
+   "identiques": 0
+  },
+  {
+   "valeur_historique": "vide",
+   "musees_annees": 68,
+   "absents_du_csv": 35,
+   "zero_dans_csv": 20,
+   "positifs_dans_csv": 13,
+   "identiques": 0
+  },
+  {
+   "valeur_historique": "0",
+   "musees_annees": 14,
+   "absents_du_csv": 8,
+   "zero_dans_csv": 6,
+   "positifs_dans_csv": 0,
+   "identiques": 0
+  },
+  {
+   "valeur_historique": "SO",
+   "musees_annees": 4,
+   "absents_du_csv": 4,
+   "zero_dans_csv": 0,
+   "positifs_dans_csv": 0,
+   "identiques": 0
+  },
+  {
+   "valeur_historique": "autre",
+   "musees_annees": 2,
+   "absents_du_csv": 2,
+   "zero_dans_csv": 0,
+   "positifs_dans_csv": 0,
+   "identiques": 0
+  }
+ ],
+ "coherence_historique": {
+  "totaux_positifs": 15741,
+  "somme_exacte": 15690,
+  "total_sans_detail": 2
+ },
+ "gratuite_nulle": {
+  "sans_gratuite_declaree": 544,
+  "tout_gratuit": 1730,
+  "utilisables": 10696
+ },
+ "annees_utilisables_par_musee": [
+  {
+   "annees_utilisables": 11,
+   "musees": 539
+  },
+  {
+   "annees_utilisables": 10,
+   "musees": 216
+  },
+  {
+   "annees_utilisables": 9,
+   "musees": 117
+  },
+  {
+   "annees_utilisables": 8,
+   "musees": 77
+  },
+  {
+   "annees_utilisables": 7,
+   "musees": 48
+  },
+  {
+   "annees_utilisables": 6,
+   "musees": 34
+  },
+  {
+   "annees_utilisables": 5,
+   "musees": 38
+  },
+  {
+   "annees_utilisables": 4,
+   "musees": 21
+  },
+  {
+   "annees_utilisables": 3,
+   "musees": 20
+  },
+  {
+   "annees_utilisables": 2,
+   "musees": 19
+  },
+  {
+   "annees_utilisables": 1,
+   "musees": 26
+  },
+  {
+   "annees_utilisables": 0,
+   "musees": 91
+  }
+ ],
+ "distribution_2024": {
+  "musees": 882,
+  "min": 58,
+  "q1": 5243.5,
+  "mediane": 14886.0,
+  "q3": 46147.75,
+  "max": 8681079
+ },
+ "totaux_identiques": [
+  {
+   "ville": "VALLAURIS",
+   "ref_1": "0615501",
+   "nom_1": "musée Magnelli - musée de la céramique",
+   "ref_2": "0615502",
+   "nom_2": "musée national de Vallauris (la Guerre et la Paix de Picasso)",
+   "annee": 2015,
+   "total": 27791,
+   "meme_detail": true
+  },
+  {
+   "ville": "VALLAURIS",
+   "ref_1": "0615501",
+   "nom_1": "musée Magnelli - musée de la céramique",
+   "ref_2": "0615502",
+   "nom_2": "musée national de Vallauris (la Guerre et la Paix de Picasso)",
+   "annee": 2016,
+   "total": 30087,
+   "meme_detail": true
+  },
+  {
+   "ville": "PORT LOUIS",
+   "ref_1": "5618101",
+   "nom_1": "musée national de la marine",
+   "ref_2": "5618102",
+   "nom_2": "musée de la Compagnie des Indes",
+   "annee": 2014,
+   "total": 66947,
+   "meme_detail": true
+  },
+  {
+   "ville": "PORT LOUIS",
+   "ref_1": "5618101",
+   "nom_1": "musée national de la marine",
+   "ref_2": "5618102",
+   "nom_2": "musée de la Compagnie des Indes",
+   "annee": 2015,
+   "total": 70048,
+   "meme_detail": true
+  },
+  {
+   "ville": "PORT LOUIS",
+   "ref_1": "5618101",
+   "nom_1": "musée national de la marine",
+   "ref_2": "5618102",
+   "nom_2": "musée de la Compagnie des Indes",
+   "annee": 2022,
+   "total": 74617,
+   "meme_detail": true
+  }
+ ],
+ "sauts_part_gratuite": {
+  "passages": 9541,
+  "plus_de_50_points": 386,
+  "dont_arrivee_en_2024": 55
+ },
+ "noms_partages_2024": {
+  "noms": 44,
+  "lignes": 223,
+  "dont_deux_fois_dans_la_meme_ville": 5
+ },
+ "constats": [
+  {
+   "titre": "Le musée médian est proche de 2019, et près d'un musée sur deux est en dessous",
+   "denominateur": "musées utilisables en 2019 et en 2024",
+   "requete": "with paires as (\n  select a.ref, a.total as t2019, b.total as t2024 from entrees a join entrees b on a.ref = b.ref\n  where a.annee = 2019 and b.annee = 2024 and a.etat = 'utilisable' and b.etat = 'utilisable'\n)\nselect count(*) as musees, count(*) filter (where t2024 >= t2019) as au_moins_autant_qu_en_2019, round(100.0 * au_moins_autant_qu_en_2019 / musees, 1) as pct,\n       round(100.0 * (sum(t2024) / sum(t2019) - 1), 1) as evolution_du_total_pct, round(100.0 * median(t2024 / t2019 - 1), 1) as evolution_du_musee_median_pct\nfrom paires",
+   "resultat": [
+    {
+     "musees": 824,
+     "au_moins_autant_qu_en_2019": 440,
+     "pct": 53.4,
+     "evolution_du_total_pct": 7.9,
+     "evolution_du_musee_median_pct": 2.3
+    }
+   ]
+  },
+  {
+   "titre": "La part gratuite nationale décrit surtout les grands musées",
+   "denominateur": "musées utilisables chaque année",
+   "requete": "select annee, count(*) as musees, round(100.0 * sum(gratuit) / sum(total), 1) as part_gratuite_des_entrees_pct,\n       round(100.0 * median(gratuit / total), 1) as part_gratuite_du_musee_median_pct,\n       count(*) filter (where payant = 0) as musees_100_pct_gratuits, count(*) filter (where gratuit = 0) as musees_sans_entree_gratuite_declaree\nfrom entrees where etat = 'utilisable' group by annee order by annee",
+   "resultat": [
+    {
+     "annee": 2014,
+     "musees": 1004,
+     "part_gratuite_des_entrees_pct": 43.8,
+     "part_gratuite_du_musee_median_pct": 53.0,
+     "musees_100_pct_gratuits": 166,
+     "musees_sans_entree_gratuite_declaree": 48
+    },
+    {
+     "annee": 2015,
+     "musees": 982,
+     "part_gratuite_des_entrees_pct": 42.2,
+     "part_gratuite_du_musee_median_pct": 54.5,
+     "musees_100_pct_gratuits": 140,
+     "musees_sans_entree_gratuite_declaree": 42
+    },
+    {
+     "annee": 2016,
+     "musees": 996,
+     "part_gratuite_des_entrees_pct": 43.6,
+     "part_gratuite_du_musee_median_pct": 55.3,
+     "musees_100_pct_gratuits": 137,
+     "musees_sans_entree_gratuite_declaree": 28
+    },
+    {
+     "annee": 2017,
+     "musees": 993,
+     "part_gratuite_des_entrees_pct": 41.4,
+     "part_gratuite_du_musee_median_pct": 54.5,
+     "musees_100_pct_gratuits": 152,
+     "musees_sans_entree_gratuite_declaree": 27
+    },
+    {
+     "annee": 2018,
+     "musees": 1026,
+     "part_gratuite_des_entrees_pct": 43.0,
+     "part_gratuite_du_musee_median_pct": 54.6,
+     "musees_100_pct_gratuits": 166,
+     "musees_sans_entree_gratuite_declaree": 31
+    },
+    {
+     "annee": 2019,
+     "musees": 1015,
+     "part_gratuite_des_entrees_pct": 42.9,
+     "part_gratuite_du_musee_median_pct": 53.3,
+     "musees_100_pct_gratuits": 167,
+     "musees_sans_entree_gratuite_declaree": 31
+    },
+    {
+     "annee": 2020,
+     "musees": 944,
+     "part_gratuite_des_entrees_pct": 46.9,
+     "part_gratuite_du_musee_median_pct": 51.0,
+     "musees_100_pct_gratuits": 168,
+     "musees_sans_entree_gratuite_declaree": 54
+    },
+    {
+     "annee": 2021,
+     "musees": 988,
+     "part_gratuite_des_entrees_pct": 47.9,
+     "part_gratuite_du_musee_median_pct": 53.5,
+     "musees_100_pct_gratuits": 177,
+     "musees_sans_entree_gratuite_declaree": 42
+    },
+    {
+     "annee": 2022,
+     "musees": 958,
+     "part_gratuite_des_entrees_pct": 45.5,
+     "part_gratuite_du_musee_median_pct": 50.4,
+     "musees_100_pct_gratuits": 169,
+     "musees_sans_entree_gratuite_declaree": 87
+    },
+    {
+     "annee": 2023,
+     "musees": 908,
+     "part_gratuite_des_entrees_pct": 45.1,
+     "part_gratuite_du_musee_median_pct": 52.4,
+     "musees_100_pct_gratuits": 141,
+     "musees_sans_entree_gratuite_declaree": 66
+    },
+    {
+     "annee": 2024,
+     "musees": 882,
+     "part_gratuite_des_entrees_pct": 40.6,
+     "part_gratuite_du_musee_median_pct": 51.0,
+     "musees_100_pct_gratuits": 147,
+     "musees_sans_entree_gratuite_declaree": 88
+    }
+   ]
+  },
+  {
+   "titre": "Dix musées concentrent une grande part des entrées",
+   "denominateur": "musées utilisables en 2024",
+   "requete": "with c as (select total, row_number() over (order by total desc) as rang from entrees where annee = 2024 and etat = 'utilisable')\nselect count(*) as musees, sum(total) as entrees, median(total) as entrees_du_musee_median, count(*) filter (where total < 10000) as moins_de_10000,\n       round(100.0 * sum(total) filter (where rang <= 10) / sum(total), 1) as part_des_10_premiers_pct,\n       round(100.0 * sum(total) filter (where total < 10000) / sum(total), 1) as part_des_moins_de_10000_pct\nfrom c",
+   "resultat": [
+    {
+     "musees": 882,
+     "entrees": 71178992,
+     "entrees_du_musee_median": 14886.0,
+     "moins_de_10000": 351,
+     "part_des_10_premiers_pct": 44.8,
+     "part_des_moins_de_10000_pct": 2.2
+    }
+   ]
+  }
+ ],
+ "regroupements": {
+  "essais_sommes_exactes": 212,
+  "par_niveau": {
+   "prouvé": 16,
+   "probable": 10,
+   "possible": 9
+  },
+  "indices_examines": 29,
+  "probables_attendus_par_hasard": 3.6,
+  "liste": [
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2014,
+    "ref": "0615502",
+    "nom": "musée national de Vallauris (la Guerre et la Paix de Picasso)",
+    "nom_dans_le_classeur": "Musée Picasso la guerre et la paix à Vallauris",
+    "lignes_liees": "0615501",
+    "noms_lignes_liees": "Musée Magnelli, Musée de la Céramique",
+    "total_avant": null,
+    "total_apres": 34176,
+    "total_lignes_liees": 34176,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2014,
+    "ref": "0810501",
+    "nom": "musée Arthur Rimbaud",
+    "nom_dans_le_classeur": "Musée Arthur Rimbaud",
+    "lignes_liees": "0810502",
+    "noms_lignes_liees": "Maison des Ailleurs - Arthur Rimbaud",
+    "total_avant": null,
+    "total_apres": 5446,
+    "total_lignes_liees": 5446,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2015,
+    "ref": "0810501",
+    "nom": "musée Arthur Rimbaud",
+    "nom_dans_le_classeur": "Musée Arthur Rimbaud",
+    "lignes_liees": "0810502",
+    "noms_lignes_liees": "Maison des Ailleurs - Arthur Rimbaud",
+    "total_avant": 24313,
+    "total_apres": 33415,
+    "total_lignes_liees": 9102,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2016,
+    "ref": "0810501",
+    "nom": "musée Arthur Rimbaud",
+    "nom_dans_le_classeur": "Musée Arthur Rimbaud",
+    "lignes_liees": "0810502",
+    "noms_lignes_liees": "Maison des Ailleurs - Arthur Rimbaud",
+    "total_avant": 18824,
+    "total_apres": 26777,
+    "total_lignes_liees": 7953,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2015,
+    "ref": "1300501",
+    "nom": "musée de la Légion étrangère",
+    "nom_dans_le_classeur": "Musée de la Légion Etrangère",
+    "lignes_liees": "1307901",
+    "noms_lignes_liees": "Musée de l'Uniforme - Musée de la Légion Etrangère",
+    "total_avant": 18267,
+    "total_apres": 26569,
+    "total_lignes_liees": 8302,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2016,
+    "ref": "2903801",
+    "nom": "écomusée des monts d'Arrée",
+    "nom_dans_le_classeur": "Ecomusée des Monts d'Arrée - Moulins de Kerouat",
+    "lignes_liees": "2926101",
+    "noms_lignes_liees": "Ecomusée des Monts d'Arrée - Maison Cornec",
+    "total_avant": 10222,
+    "total_apres": 15923,
+    "total_lignes_liees": 5701,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2014,
+    "ref": "4416801",
+    "nom": "musées du parc naturel régional de Brière",
+    "nom_dans_le_classeur": "Musées du Parc Naturel Régional de Brière",
+    "lignes_liees": "4417501",
+    "noms_lignes_liees": "Musée du Chaume/Kerhinet - PNR Brière",
+    "total_avant": 6864,
+    "total_apres": 93724,
+    "total_lignes_liees": 86860,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2015,
+    "ref": "4900701",
+    "nom": "musée des beaux-arts et galerie David-d'Angers",
+    "nom_dans_le_classeur": "Musée des Beaux-Arts",
+    "lignes_liees": "4900704",
+    "noms_lignes_liees": "Galerie David d'Angers",
+    "total_avant": 80804,
+    "total_apres": 116204,
+    "total_lignes_liees": 35400,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2016,
+    "ref": "4900701",
+    "nom": "musée des beaux-arts et galerie David-d'Angers",
+    "nom_dans_le_classeur": "Musée des Beaux-Arts",
+    "lignes_liees": "4900704",
+    "noms_lignes_liees": "Galerie David d'Angers",
+    "total_avant": 81701,
+    "total_apres": 106842,
+    "total_lignes_liees": 25141,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "regroupement",
+    "annee": 2016,
+    "ref": "5763102",
+    "nom": "musée de la faïence et des techniques faïencières",
+    "nom_dans_le_classeur": "Moulin de la Blies - Musée des Techniques Faïencières",
+    "lignes_liees": "5763101",
+    "noms_lignes_liees": "Jardin d'Hiver, Musée de La Faïence",
+    "total_avant": 23705,
+    "total_apres": 34395,
+    "total_lignes_liees": 10690,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2014,
+    "ref": "6938603",
+    "nom": "musée des Confluences",
+    "nom_dans_le_classeur": "",
+    "lignes_liees": "6938602",
+    "noms_lignes_liees": "Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet",
+    "total_avant": null,
+    "total_apres": 51426,
+    "total_lignes_liees": 51426,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2015,
+    "ref": "6938603",
+    "nom": "musée des Confluences",
+    "nom_dans_le_classeur": "",
+    "lignes_liees": "6938602",
+    "noms_lignes_liees": "Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet",
+    "total_avant": null,
+    "total_apres": 880596,
+    "total_lignes_liees": 880596,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2016,
+    "ref": "6938603",
+    "nom": "musée des Confluences",
+    "nom_dans_le_classeur": "",
+    "lignes_liees": "6938602",
+    "noms_lignes_liees": "Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet",
+    "total_avant": null,
+    "total_apres": 767509,
+    "total_lignes_liees": 767509,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2014,
+    "ref": "7510102",
+    "nom": "musée des arts décoratifs (Union centrale des arts décoratifs)",
+    "nom_dans_le_classeur": "Musées des Arts Décoratifs",
+    "lignes_liees": "7510107",
+    "noms_lignes_liees": "Musées Arts Décoratifs  Mode et du Textile",
+    "total_avant": null,
+    "total_apres": 308701,
+    "total_lignes_liees": 308701,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2015,
+    "ref": "7510102",
+    "nom": "musée des arts décoratifs (Union centrale des arts décoratifs)",
+    "nom_dans_le_classeur": "Musées des Arts Décoratifs",
+    "lignes_liees": "7510107",
+    "noms_lignes_liees": "Musées Arts Décoratifs  Mode et du Textile",
+    "total_avant": null,
+    "total_apres": 247199,
+    "total_lignes_liees": 247199,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "prouvé",
+    "sens": "report",
+    "annee": 2016,
+    "ref": "7510102",
+    "nom": "musée des arts décoratifs (Union centrale des arts décoratifs)",
+    "nom_dans_le_classeur": "Musées des Arts Décoratifs",
+    "lignes_liees": "7510107",
+    "noms_lignes_liees": "Musées Arts Décoratifs  Mode et du Textile",
+    "total_avant": null,
+    "total_apres": 552805,
+    "total_lignes_liees": 552805,
+    "preuve": "somme exacte entre le classeur et le CSV"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2018,
+    "ref": "1610201",
+    "nom": "musée municipal du Cognac",
+    "nom_dans_le_classeur": "Musée Municipal de Cognac",
+    "lignes_liees": "1610202",
+    "noms_lignes_liees": "Musée des Arts du Cognac",
+    "total_avant": 5450,
+    "total_apres": 15213,
+    "total_lignes_liees": 8276,
+    "preuve": "identifiant Muséofile ; lien_avec ; même nom ; écart à la somme 10 %, au musée seul 177 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "séparation",
+    "annee": 2019,
+    "ref": "1610201",
+    "nom": "musée municipal du Cognac",
+    "nom_dans_le_classeur": "Musée Municipal de Cognac",
+    "lignes_liees": "1610202",
+    "noms_lignes_liees": "Musée des Arts du Cognac",
+    "total_avant": 15213,
+    "total_apres": 7107,
+    "total_lignes_liees": 9656,
+    "preuve": "identifiant Muséofile ; lien_avec ; même nom ; écart à la somme 7 %, au musée seul 120 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2016,
+    "ref": "2505607",
+    "nom": "muséum d'histoire naturelle",
+    "nom_dans_le_classeur": "Muséum de Besançon",
+    "lignes_liees": "2505604",
+    "noms_lignes_liees": "Musée Comtois",
+    "total_avant": 222148,
+    "total_apres": 270064,
+    "total_lignes_liees": 50272,
+    "preuve": "lien_avec ; écart à la somme 1 %, au musée seul 24 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "séparation",
+    "annee": 2017,
+    "ref": "2505607",
+    "nom": "muséum d'histoire naturelle",
+    "nom_dans_le_classeur": "Muséum de Besançon",
+    "lignes_liees": "2505604",
+    "noms_lignes_liees": "Musée Comtois",
+    "total_avant": 270064,
+    "total_apres": 199819,
+    "total_lignes_liees": 32819,
+    "preuve": "lien_avec ; écart à la somme 18 %, au musée seul 38 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2024,
+    "ref": "2505607",
+    "nom": "muséum d'histoire naturelle",
+    "nom_dans_le_classeur": "Muséum de Besançon",
+    "lignes_liees": "2505604+2505605",
+    "noms_lignes_liees": "Musée Comtois + Musée de la résistance et de la Déportation",
+    "total_avant": 183880,
+    "total_apres": 282492,
+    "total_lignes_liees": 49464,
+    "preuve": "lien_avec ; écart à la somme 19 %, au musée seul 51 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2018,
+    "ref": "4205202",
+    "nom": "musées de la soierie",
+    "nom_dans_le_classeur": "Musée de la Soierie",
+    "lignes_liees": "4205203",
+    "noms_lignes_liees": "Musée Hospitalier",
+    "total_avant": 4761,
+    "total_apres": 7235,
+    "total_lignes_liees": 3467,
+    "preuve": "lien_avec ; écart à la somme 14 %, au musée seul 51 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "séparation",
+    "annee": 2023,
+    "ref": "4205202",
+    "nom": "musées de la soierie",
+    "nom_dans_le_classeur": "Musée de la Soierie",
+    "lignes_liees": "4205203",
+    "noms_lignes_liees": "Musée Hospitalier",
+    "total_avant": 7387,
+    "total_apres": 4635,
+    "total_lignes_liees": 3724,
+    "preuve": "lien_avec ; écart à la somme 1 %, au musée seul 78 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2024,
+    "ref": "4205202",
+    "nom": "musées de la soierie",
+    "nom_dans_le_classeur": "Musée de la Soierie",
+    "lignes_liees": "4205203",
+    "noms_lignes_liees": "Musée Hospitalier",
+    "total_avant": 4635,
+    "total_apres": 7924,
+    "total_lignes_liees": 3724,
+    "preuve": "lien_avec ; écart à la somme 7 %, au musée seul 68 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2022,
+    "ref": "7510508",
+    "nom": "muséum national d'histoire naturelle",
+    "nom_dans_le_classeur": "Galerie d'Anatomie Comparée et de Paléontologie (Muséum d'Histoire Naturelle)",
+    "lignes_liees": "7510502+7510503+7511609",
+    "noms_lignes_liees": "Galerie de Minéralogie et de Géologie (Muséum d'Histoire Naturelle) + Grande Galerie de l'Evolution (Muséum National d'Histoire Naturelle) + Musée de l'Homme (Muséum National d'Histoire Naturelle)",
+    "total_avant": 232046,
+    "total_apres": 1769189,
+    "total_lignes_liees": 775975,
+    "preuve": "nom cité ; écart à la somme 9 %, au musée seul 372 %"
+   },
+   {
+    "niveau": "probable",
+    "sens": "regroupement",
+    "annee": 2018,
+    "ref": "7511202",
+    "nom": "musée national de l'histoire et des cultures de l'immigration",
+    "nom_dans_le_classeur": "Établissement Public de la Porte Dorée - Musée de l’Histoire de l’Immigration",
+    "lignes_liees": "7511201+7511203",
+    "noms_lignes_liees": "Etablissement public de la Porte Dorée - Aquarium Tropical + Etablissement Public de la Porte Dorée",
+    "total_avant": 185827,
+    "total_apres": 459876,
+    "total_lignes_liees": 207035,
+    "preuve": "identifiant Muséofile ; lien_avec ; même nom ; écart à la somme 16 %, au musée seul 146 %"
+   },
+   {
+    "niveau": "possible",
+    "sens": "regroupement",
+    "annee": 2023,
+    "ref": "1610202",
+    "nom": "musée municipal du Cognac",
+    "nom_dans_le_classeur": "Musée des Arts du Cognac",
+    "lignes_liees": "1610201",
+    "noms_lignes_liees": "Musée Municipal de Cognac",
+    "total_avant": 10362,
+    "total_apres": 14386,
+    "total_lignes_liees": 4654,
+    "preuve": "identifiant Muséofile ; même nom ; écart à la somme 16 %, au musée seul 25 % ; rétrogradé : l'autre ligne porte une fermeture en 2023, et ce musée ne redescend pas quand elle revient en 2024"
+   },
+   {
+    "niveau": "possible",
+    "sens": "séparation",
+    "annee": 2016,
+    "ref": "1729904",
+    "nom": "musée national de la marine",
+    "nom_dans_le_classeur": "Musée National de la Marine",
+    "lignes_liees": "1729905",
+    "noms_lignes_liees": "musée national de la marine",
+    "total_avant": 45508,
+    "total_apres": 23993,
+    "total_lignes_liees": 11579,
+    "preuve": "identifiant Muséofile ; même nom ; écart à la somme 25 %, au musée seul 86 % ; ligne revendiquée par deux musées"
+   },
+   {
+    "niveau": "possible",
+    "sens": "séparation",
+    "annee": 2015,
+    "ref": "2505607",
+    "nom": "muséum d'histoire naturelle",
+    "nom_dans_le_classeur": "Muséum de Besançon",
+    "lignes_liees": "2505604",
+    "noms_lignes_liees": "Musée Comtois",
+    "total_avant": 299168,
+    "total_apres": 222148,
+    "total_lignes_liees": 50272,
+    "preuve": "lien_avec ; écart à la somme 6 %, au musée seul 31 % ; rétrogradé : témoin de 33 %, et aucun des deux fichiers n'indique de regroupement en 2014"
+   },
+   {
+    "niveau": "possible",
+    "sens": "séparation",
+    "annee": 2020,
+    "ref": "4205202",
+    "nom": "musées de la soierie",
+    "nom_dans_le_classeur": "Musée de la Soierie",
+    "lignes_liees": "4205203",
+    "noms_lignes_liees": "Musée Hospitalier",
+    "total_avant": 6357,
+    "total_apres": 1386,
+    "total_lignes_liees": 1003,
+    "preuve": "lien_avec ; écart à la somme 16 %, au musée seul 100 % ; rétrogradé : témoin de 26 %, année de fermetures sanitaires, petits nombres"
+   },
+   {
+    "niveau": "possible",
+    "sens": "regroupement",
+    "annee": 2021,
+    "ref": "4205202",
+    "nom": "musées de la soierie",
+    "nom_dans_le_classeur": "Musée de la Soierie",
+    "lignes_liees": "4205203",
+    "noms_lignes_liees": "Musée Hospitalier",
+    "total_avant": 1386,
+    "total_apres": 4918,
+    "total_lignes_liees": 1003,
+    "preuve": "lien_avec ; écart à la somme 66 %, au musée seul 186 %"
+   },
+   {
+    "niveau": "possible",
+    "sens": "regroupement",
+    "annee": 2024,
+    "ref": "7012201",
+    "nom": "musée départemental Albert Demard",
+    "nom_dans_le_classeur": "Musée Départemental Albert Demard",
+    "lignes_liees": "7013901",
+    "noms_lignes_liees": "Musée Départemental de la Montagne Albert Demard",
+    "total_avant": 20421,
+    "total_apres": 26418,
+    "total_lignes_liees": 8872,
+    "preuve": "lien_avec ; écart à la somme 13 %, au musée seul 27 % ; rétrogradé : le musée montait déjà (11 215, 16 557, 20 421), et la hausse ne vaut que 63 à 68 % des entrées liées"
+   },
+   {
+    "niveau": "possible",
+    "sens": "séparation",
+    "annee": 2015,
+    "ref": "7511201",
+    "nom": "musée national de l'histoire et des cultures de l'immigration",
+    "nom_dans_le_classeur": "Etablissement public de la Porte Dorée - Aquarium Tropical",
+    "lignes_liees": "7511203",
+    "noms_lignes_liees": "Etablissement Public de la Porte Dorée",
+    "total_avant": 263518,
+    "total_apres": 168365,
+    "total_lignes_liees": 32150,
+    "preuve": "identifiant Muséofile ; même nom ; écart à la somme 27 %, au musée seul 52 % ; rétrogradé : témoin de 30 %, baisse près de trois fois plus grande que la ligne liée"
+   },
+   {
+    "niveau": "possible",
+    "sens": "séparation",
+    "annee": 2016,
+    "ref": "7511618",
+    "nom": "musée national de la marine",
+    "nom_dans_le_classeur": "Musée National de la Marine",
+    "lignes_liees": "1729905",
+    "noms_lignes_liees": "musée national de la marine",
+    "total_avant": 98150,
+    "total_apres": 86966,
+    "total_lignes_liees": 11579,
+    "preuve": "identifiant Muséofile ; lien_avec ; écart à la somme 2 %, au musée seul 11 % ; ligne revendiquée par deux musées"
+   },
+   {
+    "niveau": "possible",
+    "sens": "regroupement",
+    "annee": 2019,
+    "ref": "7654004",
+    "nom": "musée des antiquités de la Seine-Maritime",
+    "nom_dans_le_classeur": "Musée des Antiquités de la Seine-Maritime",
+    "lignes_liees": "7654007",
+    "noms_lignes_liees": "Muséum d'Histoire Naturelle",
+    "total_avant": 35867,
+    "total_apres": 63193,
+    "total_lignes_liees": 47718,
+    "preuve": "lien_avec ; écart à la somme 36 %, au musée seul 72 %"
+   }
+  ],
+  "lies_toujours_sans_donnee": [
+   {
+    "ref": "1038702",
+    "nom": "Musée Historique de Troyes et de la Champagne",
+    "rattache_a": "1038703",
+    "nom_rattachement": "musée de la Renaissance en Champagne "
+   },
+   {
+    "ref": "1038701",
+    "nom": "Muséum d'Histoire Naturelle",
+    "rattache_a": "1038704",
+    "nom_rattachement": "musée des beaux-arts et d'archéologie"
+   },
+   {
+    "ref": "1305508",
+    "nom": "Musée d'Arts Africains, Océaniens, Amérindiens",
+    "rattache_a": "1305507",
+    "nom_rattachement": "musée d'archéologie méditerranéenne"
+   },
+   {
+    "ref": "3306310",
+    "nom": "Musée Goupil",
+    "rattache_a": "3306304",
+    "nom_rattachement": "musée d'Aquitaine"
+   },
+   {
+    "ref": "6015903",
+    "nom": "Musée national de la Voiture et du Tourisme (Annexe du musée National du Château de Compiègne)",
+    "rattache_a": "6015901",
+    "nom_rattachement": "musée national du château de Compiègne"
+   },
+   {
+    "ref": "6912302",
+    "nom": "musée des arts décoratifs",
+    "rattache_a": "6912301",
+    "nom_rattachement": "musée historique des tissus"
+   },
+   {
+    "ref": "7134202",
+    "nom": "Musée Municipal",
+    "rattache_a": "7134201",
+    "nom_rattachement": "musée eucharistique du Hiéron"
+   },
+   {
+    "ref": "8002103",
+    "nom": "Muséum d'histoire naturelle",
+    "rattache_a": "8002101",
+    "nom_rattachement": "musée de Picardie"
+   }
+  ],
+  "comparaison_2019_2024": {
+   "telle_quelle_pct": 7.9,
+   "corrections": [
+    {
+     "ref": "2505607",
+     "nom": "muséum d'histoire naturelle",
+     "annee": 2024,
+     "total_2019": 196966,
+     "total_2019_avec_lignes_absorbees": 233533,
+     "total_2024": 282492,
+     "evolution_cumulee_pct": 7.9
+    },
+    {
+     "ref": "7510508",
+     "nom": "muséum national d'histoire naturelle",
+     "annee": 2022,
+     "total_2019": 372831,
+     "total_2019_avec_lignes_absorbees": 1495167,
+     "total_2024": 1655410,
+     "evolution_cumulee_pct": 6.0
+    }
+   ],
+   "sans_carnavalet_en_plus_pct": 4.6,
+   "musee_median_pct": 2.3,
+   "part_en_baisse_pct": 46.6
+  }
+ },
+ "derive": {
+  "fichier": "data/derive/entrees.parquet",
+  "octets": 138533,
+  "lignes": 12292
+ }
+}

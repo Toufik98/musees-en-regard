@@ -1,0 +1,30 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	header {
+		Cache-Control no-cache
+		# Rien ne vient d'un autre site, et le navigateur ne peut rien envoyer ailleurs.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+	}
+	# Le numéro de version est dans le nom du fichier.
+	header /fonts/*.woff2 Cache-Control "public, max-age=31536000, immutable"
+
+	# Le préfixe public est déjà retiré : Caddy ne peut pas deviner la bonne redirection.
+	redir /en /projects/musees-en-regard/en/ permanent
+	redir /methode /projects/musees-en-regard/methode/ permanent
+	redir /en/method /projects/musees-en-regard/en/method/ permanent
+
+	file_server {
+		disable_canonical_uris
+	}
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

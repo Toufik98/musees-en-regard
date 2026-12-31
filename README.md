@@ -1,2 +1,68 @@
-# musees-en-regard
-Musées en regard : deux musées, les mêmes années, leurs entrées · Two French museums side by side: admissions year by year
+# Musées en regard
+
+[English](README.en.md)
+
+Pour deux musées comparables, comment évoluent les entrées et la part d'entrées gratuites ?
+Le site s'ouvre sur un cas réel, laisse choisir deux musées sur un mur de cadres, et en fait une affiche à imprimer.
+
+Les chiffres sont des entrées déclarées, pas des visiteurs différents. Ils ne permettent pas de mesurer un effet de la gratuité sur la fréquentation.
+
+## Démarrer
+
+Prérequis : Docker avec Compose.
+
+```sh
+cp .env.example .env
+docker compose up -d --build --wait
+docker compose run --rm -e SOURCE_URL=sample musees-en-regard-job-import   # fichiers du 28 décembre 2026, sans réseau
+```
+
+Sans `-e SOURCE_URL=sample`, l'import télécharge les trois fichiers officiels (5,5 Mo).
+Ouvrir http://localhost:19400/projects/musees-en-regard/ ; l'API répond sous `api/v1/`. Arrêter : `docker compose --profile jobs down`, avec `--volumes` pour effacer aussi les données.
+
+## Tester
+
+`./test.sh` construit les deux images, lance leurs tests, puis essaie deux imports, un import tué et un retour en arrière, sans contacter le producteur.
+Avec Node 24 ou plus, `cd web && npm ci && npx playwright install chromium`, puis `E2E=1 ./test.sh` ajoute le parcours dans un navigateur.
+`./scan.sh` cherche ensuite des secrets et des failles connues.
+La CI (`.github/workflows/ci.yml`) lance ces deux contrôles sur chaque demande de fusion, puis publie et déploie après chaque fusion sur `main`.
+
+## Fonctionnement
+
+- **Import** (`api/app/importer.py`) : téléchargement conditionnel par data.gouv.fr, contrôles, puis bascule du lien `current`. L'instantané n'est servi qu'une fois complet. Les deux derniers sont gardés, avec les sources réduites.
+- **Règles** (`api/app/museums.py`) : états d'une année, périmètres, noms, comparaison. Calculs exacts, arrondis à la fin.
+- **API** (`api/app/features.py`) : contrat et exemples dans [docs/api.md](docs/api.md).
+- **Interface** (`web/`) : TypeScript compilé par `tsc`, HTML et SVG, aucune bibliothèque dans le navigateur. `src/view.ts` écrit le HTML, `src/wall.ts` tient le mur, `src/app.ts` réagit.
+- **Affiche** (`web/src/poster.ts`) : un SVG dessiné dans le navigateur, polices comprises, puis converti en PNG de 2480 x 3507 pixels ou imprimé. Rien n'est envoyé.
+- **Première réponse** : le build l'écrit dans la page depuis deux réponses exactes de l'API, `web/reference/compare.json` et `meta.json`. `test.sh` compare la première à l'API ; quand le producteur révise ses fichiers, les remplacer ensemble.
+- **Relectures** (`api/app/reviewed/`) : copies de `analyse/regroupements.csv` et `analyse/noms.csv`. Après une modification de l'analyse, les recopier ; `test.sh` refuse toute différence.
+
+Rythme prévu : une fois par semaine ; les données sont annuelles. Un import est refusé si le fichier est incomplet, s'il perd plus de 1 % de ses lignes ou de ses années utilisables, ou plus de 5 % des lignes d'une année. Alors :
+
+- l'instantané précédent reste servi, et `stale` passe à vrai dans `/health` 14 jours après la dernière vérification réussie ;
+- l'erreur est écrite par la tâche d'import, avec ce qui a manqué ;
+- si le producteur a retiré ces lignes volontairement, vérifier puis changer `MAX_LOSS_PERCENT`.
+
+## Données et limites
+
+Ministère de la Culture, Licence Ouverte : [fréquentation des Musées de France](https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1) et [Muséofile](https://www.data.gouv.fr/datasets/musees-de-france-base-museofile). Choix, mesures et biais : [docs/donnees.md](docs/donnees.md).
+
+- Seulement les « Musées de France », de 2014 à 2024 : 1 246 musées, dont 539 utilisables sur les onze années.
+- Un total à 0 est une absence de donnée. Rien n'est corrigé, estimé ni additionné.
+- 26 changements de périmètre sont signalés, 16 prouvés et 10 probables. La liste peut être incomplète, et s'arrête à 2024.
+- La page de méthode donne une évolution du total, « entre 4 et 5 % », calculée à la main pour 2019-2024. Elle disparaît d'elle-même quand la dernière année change.
+- De Muséofile, seuls l'identifiant, la ville et les domaines sont gardés. Le reste, qui nomme des personnes, n'est jamais écrit.
+
+Polices servies par le site : Bodoni Moda 6.0.1 et Work Sans 6.0.2, licence SIL Open Font 1.1 (`web/public/fonts/`).
+
+## Restaurer
+
+Relancer l'import suffit le plus souvent. Pour revenir à l'instantané précédent :
+
+```sh
+curl -s http://localhost:19400/projects/musees-en-regard/health      # noter data.snapshot
+docker compose run --rm musees-en-regard-job-import python -m app.importer --restore
+curl -s http://localhost:19400/projects/musees-en-regard/health      # data.snapshot a changé
+```
+
+La commande vérifie d'abord l'empreinte de chaque fichier. L'import suivant publie de nouveau les données du producteur.

@@ -1,0 +1,28 @@
+# Poste de travail : mêmes services qu'en production, construits ici, derrière un proxy local
+# qui sert le projet à son chemin public.
+name: musees-en-regard
+services:
+  musees-en-regard-web:
+    extends: {file: docker-compose.prod.yml, service: musees-en-regard-web}
+    build: ./web
+    restart: 'no'
+
+  musees-en-regard-api:
+    extends: {file: docker-compose.prod.yml, service: musees-en-regard-api}
+    build: ./api
+    restart: 'no'
+
+  musees-en-regard-job-import:
+    extends: {file: docker-compose.prod.yml, service: musees-en-regard-job-import}
+
+  proxy:
+    image: caddy:2-alpine
+    ports: ['127.0.0.1:${PORT:-19400}:8080']
+    volumes: ['./Caddyfile.dev:/etc/caddy/Caddyfile:ro']
+    networks: [edge]
+
+networks:
+  edge:
+
+volumes:
+  data:

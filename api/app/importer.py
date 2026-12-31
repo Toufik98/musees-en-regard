@@ -1,0 +1,256 @@
+"""Import des fichiers officiels dans un instantané neuf.
+
+  python -m app.importer                    import
+  python -m app.importer --restore [nom]    remet en service l'autre instantané gardé, après contrôle
+
+SOURCE_URL : adresse des ressources de data.gouv.fr, ou « sample », l'extrait complet du 31 décembre 2026 livré dans l'image.
+Une erreur, quelle qu'elle soit, laisse en service l'instantané précédent. Chaque instantané garde les sources
+réduites : une réponse 304 le reconstruit à partir d'elles, avec les règles du moment.
+"""
+import csv
+import fcntl
+import gzip
+import hashlib
+import io
+import json
+import os
+import resource
+import shutil
+import sys
+import time
+import urllib.error
+import urllib.request
+import zipfile
+import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from http.client import HTTPException
+from pathlib import Path
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
+
+from . import museums
+
+# Forme des fichiers d'un instantané. À augmenter si elle change : l'ancien n'est alors plus lu, et l'import le remplace.
+FORMAT = 1
+SOURCE = "https://www.data.gouv.fr/api/1/datasets/r"
+SAMPLE = Path(__file__).with_name("sample")
+SAMPLE_FILES = {"attendance": "Mon, 28 Dec 2026 18:03:48 GMT", "catalogue": "Mon, 28 Dec 2026 02:02:27 GMT",
+                "workbook": "Tue, 20 Oct 2026 10:18:49 GMT"}
+RESOURCES = {"attendance": "7708e380-e7f8-4b56-936a-5d2a262d852d", "catalogue": "5ccd6238-4fb0-4b2c-b14a-581909489320",
+             "workbook": "4cf7f64a-a107-409b-afc9-06972425b1a5"}
+# data.gouv.fr renvoie vers le fichier du ministère ou vers son propre dépôt ; aucun autre site n'est admis.
+HOSTS = {"https://ministere-culture.s3.sbg.io.cloud.ovh.net", "https://static.data.gouv.fr"}
+PARIS = ZoneInfo("Europe/Paris")
+RETRY_AFTER = (5, 15)
+MAX_BYTES = 20_000_000  # le plus gros fait 3,4 Mo
+MAX_SECONDS = 300
+# Observé le 31 décembre 2026 : 12 292 lignes, 10 696 utilisables, 1 215 fiches Muséofile, 1 241 musées du classeur.
+MINIMUM = {"rows": 12_000, "usable": 10_400, "catalogue": 1_150, "workbook": 1_200}
+MAX_LOSS_PERCENT = 1
+MAX_YEAR_LOSS_PERCENT = 5
+
+
+def digest(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+# ------------------------------------------------------------------ téléchargement
+def download(url: str, etag: str | None, deadline: float) -> tuple[bytes, dict] | None:
+    """Contenu et provenance, ou None si le producteur répond 304. Trois essais si la panne semble passagère."""
+    request = urllib.request.Request(url, headers={"User-Agent": "open-data-import/1.0"} | ({"If-None-Match": etag} if etag else {}))
+    allowed = HOSTS | {"://".join(urlsplit(url)[:2])}
+    for wait in (*RETRY_AFTER, None):
+        if time.monotonic() > deadline:
+            raise ValueError("import trop long")
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                if "://".join(urlsplit(response.url)[:2]) not in allowed:
+                    raise ValueError(f"redirection vers un autre site : {urlsplit(response.url).netloc}")
+                raw, expected = response.read(MAX_BYTES + 1), response.headers.get("Content-Length")
+                if len(raw) > MAX_BYTES:
+                    raise ValueError("fichier trop grand")
+                if expected and int(expected) != len(raw):
+                    raise OSError("téléchargement incomplet")
+                return raw, {"etag": response.headers.get("ETag"), "last_modified": response.headers.get("Last-Modified")}
+        except (OSError, HTTPException) as error:
+            code = getattr(error, "code", None)
+            if code == 304 and etag:
+                return None
+            if wait is None or code and code < 500 and code != 429:
+                raise
+            time.sleep(wait)
+
+
+# ------------------------------------------------------------------ réduction dès la réception
+def write_csv(header: list[str], rows) -> bytes:
+    text = io.StringIO()
+    writer = csv.writer(text, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows(rows)
+    return text.getvalue().encode()
+
+
+def reduce_catalogue(raw: bytes) -> bytes:
+    """Muséofile sans téléphone, adresse ni textes libres, qui nomment des personnes : ils ne sont jamais écrits."""
+    columns = ["Identifiant", "Ville", "Domaine_thematique"]
+    return write_csv(columns, ([row[column] for column in columns] for row in museums.read(raw, columns, "|")))
+
+
+def reduce_workbook(raw: bytes) -> bytes:
+    """Classeur 2001-2016 : nom d'époque et valeur totale de 2014 à 2016, codes gardés tels quels."""
+    from openpyxl import load_workbook  # seulement ici : l'API n'en a pas besoin
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            if sum(entry.file_size for entry in archive.infolist()) > 5 * MAX_BYTES:
+                raise ValueError("classeur trop grand une fois ouvert")
+        rows = load_workbook(io.BytesIO(raw), read_only=True).worksheets[0].iter_rows(values_only=True)
+        header = [str(cell) for cell in next(rows)]
+        places = [header.index(name) for name in ("REF DU MUSEE", "NOM DU MUSEE", *museums.WORKBOOK_YEARS)]
+        cells = ([("" if row[place] is None else str(row[place]).strip()) for place in places] for row in rows)
+        return write_csv(["ref", "name", *museums.WORKBOOK_YEARS], ([ref.zfill(7), *rest] for ref, *rest in cells if ref))
+    except (zipfile.BadZipFile, KeyError, IndexError, StopIteration) as error:
+        raise ValueError(f"classeur illisible : {error!r}") from error
+
+
+REDUCE = {"attendance": lambda raw: raw, "catalogue": reduce_catalogue, "workbook": reduce_workbook}
+
+
+def fetch(name: str, previous: Path, before: dict, now: datetime, deadline: float) -> tuple[bytes, dict]:
+    """Source réduite et sa provenance. Sans changement chez le producteur, celle de l'instantané en service."""
+    base, kept = os.environ.get("SOURCE_URL") or SOURCE, previous / f"sources/{name}.csv.gz"
+    if base == "sample":
+        raw = gzip.decompress((SAMPLE / f"{name}.csv.gz").read_bytes())
+        return raw, {"etag": None, "last_modified": SAMPLE_FILES[name], "fetched_at": now.isoformat(timespec="seconds"), "sha256": digest(raw)}
+    known = before.get("sources", {}).get(name)
+    raw = b""
+    if known:
+        try:
+            raw = gzip.decompress(kept.read_bytes())
+        except (OSError, EOFError, zlib.error):
+            pass  # copie abîmée : on retélécharge
+        known = known if digest(raw) == known["sha256"] else None
+    received = download(f"{base}/{RESOURCES[name]}", known and known["etag"], deadline)
+    if received is None:
+        return raw, known
+    raw = REDUCE[name](received[0])
+    return raw, received[1] | {"fetched_at": now.isoformat(timespec="seconds"), "sha256": digest(raw)}
+
+
+# ------------------------------------------------------------------ contrôle
+def check(summary: dict, before: dict) -> None:
+    """Refuse un fichier incomplet, ou qui a perdu des lignes ou des valeurs depuis l'instantané en service."""
+    for key, least in MINIMUM.items():
+        if summary[key] < least:
+            raise ValueError(f"fichier incomplet : {summary[key]} pour « {key} », au moins {least} attendus")
+        if 100 * summary[key] < (100 - MAX_LOSS_PERCENT) * before.get(key, 0):
+            raise ValueError(f"perte anormale : {summary[key]} pour « {key} », contre {before[key]} dans l'instantané en service")
+    rows = {year["year"]: year["rows"] for year in summary["coverage"]}
+    for year in before.get("coverage", ()):
+        if 100 * rows.get(year["year"], 0) < (100 - MAX_YEAR_LOSS_PERCENT) * year["rows"]:
+            raise ValueError(f"perte anormale : {rows.get(year['year'], 0)} lignes en {year['year']}, contre {year['rows']} dans l'instantané en service")
+
+
+def write(folder: Path, previous: Path, now: datetime) -> dict:
+    source = os.environ.get("SOURCE_URL") or SOURCE
+    meta_file, deadline = previous / "meta.json", time.monotonic() + MAX_SECONDS
+    before = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    if (before.get("format"), before.get("source")) != (FORMAT, source):
+        before = {}  # autre forme ou autre source : rien à comparer ni à reprendre
+    raws, sources, files = {}, {}, {}
+    for name in RESOURCES:
+        raws[name], sources[name] = fetch(name, previous, before, now, deadline)
+    found, summary = museums.build(raws["attendance"], raws["catalogue"], raws["workbook"], now.astimezone(PARIS).year)
+    check(summary, before)
+
+    def save(path: str, raw: bytes) -> None:
+        (folder / path).parent.mkdir(exist_ok=True)
+        (folder / path).write_bytes(raw)
+        files[path] = digest(raw)
+
+    for name, raw in raws.items():
+        save(f"sources/{name}.csv.gz", gzip.compress(raw, 6, mtime=0))
+    save("museums.json", dump(found))
+    for entry in sources.values():
+        entry["published_at"] = entry["last_modified"] and parsedate_to_datetime(entry["last_modified"]).isoformat()
+    meta = {"format": FORMAT, "checked_at": now.astimezone(UTC).isoformat(timespec="seconds"), "sample": source == "sample", "source": source,
+            **summary, "sources": sources, "files": files}
+    (folder / "meta.json").write_bytes(dump(meta))
+    return meta
+
+
+def dump(value) -> bytes:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+
+
+# ------------------------------------------------------------------ publication
+@contextmanager
+def exclusive(data: Path) -> Iterator[None]:
+    """Un seul import ou retour en arrière à la fois ; le suivant attend."""
+    with open(data / ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def publish(data: Path, now: datetime) -> dict:
+    """Sur le poste : même bascule que run-jobs, qui s'en charge lui-même sur le serveur."""
+    with exclusive(data):
+        name = f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
+        for left in data.glob("*.partial"):
+            shutil.rmtree(left)
+        partial = data / f"{name}.partial"
+        partial.mkdir()
+        try:
+            meta = write(partial, data / "current", now)
+        except BaseException:
+            shutil.rmtree(partial)
+            raise
+        os.sync()
+        partial.rename(data / name)
+        activate(data, name)
+        for old in sorted(data.glob("[0-9]*Z"))[:-2]:
+            shutil.rmtree(old)
+    return meta
+
+
+def activate(data: Path, name: str) -> None:
+    """Remplace le lien current d'un seul coup."""
+    following = data / ".next"
+    following.unlink(missing_ok=True)
+    following.symlink_to(name)
+    following.replace(data / "current")
+
+
+def restore(data: Path, name: str | None = None) -> str:
+    """Remet en service un instantané gardé, si chacun de ses fichiers correspond à son empreinte."""
+    with exclusive(data):
+        others = [folder.name for folder in sorted(data.glob("[0-9]*Z")) if folder != (data / "current").resolve()]
+        name = name or (others[-1] if others else "")
+        if name not in others:
+            raise SystemExit(f"Aucun autre instantané de ce nom. Disponibles : {', '.join(others) or 'aucun'}")
+        for path, expected in json.loads((data / name / "meta.json").read_text())["files"].items():
+            file = data / name / path
+            if not file.exists() or digest(file.read_bytes()) != expected:
+                raise SystemExit(f"{name} : {path} absent ou altéré, rien n'a changé")
+        activate(data, name)
+    return name
+
+
+def main() -> None:
+    started, now = time.monotonic(), datetime.now(UTC)
+    data = Path(os.environ.get("DATA_DIR", "/data"))
+    if sys.argv[1:2] == ["--restore"]:
+        print(f"{restore(data, *sys.argv[2:3])} : en service")
+        return
+    target = os.environ.get("SNAPSHOT")
+    meta = write(Path(target), data / "current", now) if target else publish(data, now)
+    downloaded = [name for name, entry in meta["sources"].items() if entry["fetched_at"] == now.isoformat(timespec="seconds") and not meta["sample"]]
+    print(json.dumps({key: meta[key] for key in ("museums", "rows", "usable", "groupings", "names_to_review", "checked_at")} | {
+        "downloaded": downloaded, "seconds": round(time.monotonic() - started, 1),
+        "peak_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024}))
+
+
+if __name__ == "__main__":
+    main()
