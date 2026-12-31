@@ -34,12 +34,12 @@ ${items([
   ])}
 <h2>Comment lire une année</h2>
 ${items([
-    "<strong>Cadre vide, « Sans donnée ».</strong> Le total est absent ou vaut 0 dans le fichier. Un 0 a plusieurs sens possibles : pas de réponse, musée fermé, ou entrées comptées sur une autre ligne. Le fichier ne dit pas lequel.",
-    `<strong>Codes du classeur 2001-2016.</strong> Pour 2014 à 2016 seulement, un second fichier porte parfois « F » (fermé) ou « NC » (non communiqué). Nous citons le code F, sans en faire l'explication de l'année vide.`,
+    "<strong>Cadre vide, « Sans donnée ».</strong> Le total est absent ou vaut 0 dans le fichier. Un 0 a plusieurs sens possibles : pas de réponse, musée fermé, ou entrées comptées sur une autre ligne. Ces chiffres ne disent pas lequel.",
+    `<strong>Codes du classeur 2001-2016.</strong> Pour 2014 à 2016 seulement, un second fichier porte parfois « F » (fermé) ou « NC » (non communiqué). Nous citons ces deux codes, sans en faire l'explication de l'année vide.`,
     "<strong>Total incohérent.</strong> Gratuit et payant ne font pas le total. L'année n'est pas affichée, et rien n'est corrigé.",
     "<strong>Deux déclarations.</strong> Deux lignes différentes ou répétées la même année. Aucune n'est choisie.",
     "<strong>Aucune entrée gratuite déclarée.</strong> Elle peut être nulle ou non mesurée.",
-    `<strong>Part gratuite qui change de plus de ${meta.rules.share_break_pts} points</strong> par rapport à l'année précédente disponible : elle est affichée telle quelle, avec un avertissement. Le fichier n'en donne pas la raison.`,
+    `<strong>Part gratuite qui change de plus de ${meta.rules.share_break_pts} points</strong> par rapport à l'année précédente disponible : elle est affichée telle quelle, avec un avertissement. Ces chiffres ne disent pas pourquoi.`,
     `<strong>${meta.rules.disrupted_years.join(" et ")}</strong> sont marquées par les fermetures sanitaires.`,
   ])}
 <h2>Comment deux musées sont comparés</h2>
@@ -47,7 +47,7 @@ ${items([
     "Les barres des deux côtés ont la même échelle.",
     "L'évolution part de 2019, ou de la première année commune, jusqu'à la dernière année commune. Une année vide d'un seul côté n'y entre pas.",
     `Un musée est proposé comme comparable s'il a au moins un domaine en commun et des entrées entre la moitié et le double la dernière année commune. Ces bornes sont notre choix. Ne sont pas proposés : les musées reliés à un autre, ceux qui sont comptés avec le musée d'en face au moins une année, et ceux qui déclarent le même total que lui.`,
-    `Quand les entrées sont multipliées ou divisées par ${WIDE} ou plus entre la première et la dernière année comparées, nous donnons les deux nombres au lieu d'un pourcentage. Ce seuil est notre choix. Si le classeur 2001-2016 porte le code « F » (fermé) entre ces deux années, nous le citons.`,
+    `Quand les entrées sont multipliées ou divisées par ${WIDE} ou plus entre la première et la dernière année comparées, nous donnons les deux nombres au lieu d'un pourcentage. Ce seuil est notre choix. Ces chiffres ne disent pas pourquoi l'écart est si fort.`,
     "Une hausse ou une baisse peut venir de travaux, d'une réouverture ou d'un regroupement.",
   ])}
 <h2>Regroupements</h2>
@@ -86,12 +86,12 @@ ${items([
   ])}
 <h2>How to read a year</h2>
 ${items([
-    "<strong>Empty frame, “No data”.</strong> The total is missing or is 0 in the file. A 0 can mean several things: no answer, a closed museum, or admissions counted on another row. The file does not say which.",
-    "<strong>Codes in the 2001-2016 workbook.</strong> For 2014 to 2016 only, a second file sometimes has “F” (closed) or “NC” (not communicated). We quote the code F, without using it to explain the empty year.",
+    "<strong>Empty frame, “No data”.</strong> The total is missing or is 0 in the file. A 0 can mean several things: no answer, a closed museum, or admissions counted on another row. These figures do not say which.",
+    "<strong>Codes in the 2001-2016 workbook.</strong> For 2014 to 2016 only, a second file sometimes has “F” (closed) or “NC” (not communicated). We quote both codes, without using them to explain the empty year.",
     "<strong>Total mismatch.</strong> Free and paid do not add up to the total. The year is not shown, and nothing is corrected.",
     "<strong>Two entries.</strong> Two rows for the same year, different or repeated. Neither is chosen.",
     "<strong>No free admissions reported.</strong> There may be none, or they may not be measured.",
-    `<strong>A free share that changes by more than ${meta.rules.share_break_pts} points</strong> from the previous available year is shown as it is, with a warning. The file does not give the reason.`,
+    `<strong>A free share that changes by more than ${meta.rules.share_break_pts} points</strong> from the previous available year is shown as it is, with a warning. These figures do not say why.`,
     `<strong>${meta.rules.disrupted_years.join(" and ")}</strong> are affected by pandemic closures.`,
   ])}
 <h2>How two museums are compared</h2>
@@ -99,7 +99,7 @@ ${items([
     "Bars on both sides use the same scale.",
     "The change runs from 2019, or the first shared year, to the last shared year. A year that is empty on one side is left out.",
     "A museum is suggested as similar if it shares at least one domain and has between half and twice the admissions in the last shared year. These limits are our choice. Not suggested: museums linked to another one, those counted with the facing museum in at least one year, and those reporting the same total as it.",
-    `When admissions are multiplied or divided by ${WIDE} or more between the first and last years compared, we give both numbers instead of a percentage. This limit is our choice. If the 2001-2016 workbook has the code “F” (closed) between those two years, we quote it.`,
+    `When admissions are multiplied or divided by ${WIDE} or more between the first and last years compared, we give both numbers instead of a percentage. This limit is our choice. These figures do not say why the difference is so large.`,
     "A rise or fall can come from building work, a reopening or a grouping.",
   ])}
 <h2>Groupings</h2>

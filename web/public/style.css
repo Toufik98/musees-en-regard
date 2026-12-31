@@ -51,7 +51,7 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .cartels > * { display: flex; flex-direction: column; justify-content: flex-end; }
 .name { font: 600 1.45rem/1.06 "Bodoni Moda", Georgia, serif; font-variation-settings: "opsz" 20; hyphens: manual; text-wrap: balance; }
 .name.medium { font-size: 1.2rem; }
-.name.long { font-size: 1.02rem; }
+.name.long { font-size: min(1.02rem, 4.3cqi); }
 .city { font-weight: 600; margin-top: .3rem; color: var(--ink); }
 .ref { font-weight: 400; }
 .file, .domains { font-size: .8rem; line-height: 1.35; color: var(--soft); }

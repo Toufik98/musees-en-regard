@@ -95,8 +95,8 @@ export function poster(pair: Compare, options: PosterOptions): string {
 
   // Une ligne par année.
   const top = base + 84, step = Math.min(74, (claimTop - 78 - top) / years.length), thick = step * 0.72, max = longest(pair);
-  // « aucune déclarée » est plus long qu'un pourcentage.
-  const wordy = [...pair.a.years, ...pair.b.years].some((y) => y.free === 0);
+  // « aucune déclarée » ou « moins de 0,1 % » : plus long qu'un pourcentage.
+  const wordy = [...pair.a.years, ...pair.b.years].some((y) => y.free_share_pct === 0);
   // Lignes serrées : le total et la part passent sur une seule ligne, à côté de barres plus courtes.
   const tight = thick < 36, LONG = tight ? (wordy ? 175 : 215) : wordy ? 260 : 290;
   years.forEach(({ year: y }, i) => {
