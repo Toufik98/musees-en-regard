@@ -44,7 +44,7 @@ test("aucune année commune ; même ville : le nom, puis la référence", () => 
 
 test("périmètre : prouvé et probable ne s'écrivent pas pareil, et suivent le pourcentage", () => {
   const other = [{ ref: "0000000", name: "maison", city: "Lyon" }];
-  assert.equal(perimeter({ level: "proven", change: "grouping", role: "main", with: other }, "fr"), "Le périmètre compté a changé : le total comprend aussi maison (Lyon).");
+  assert.equal(plain(perimeter({ level: "proven", change: "grouping", role: "main", with: other }, "fr")), "Le périmètre compté a changé : le total comprend aussi maison (Lyon).");
   for (const change of ["grouping", "split", "transfer"] as const) for (const role of ["main", "linked"] as const) {
     assert.match(perimeter({ level: "probable", change, role, with: other }, "fr"), /probablement/);
     assert.match(perimeter({ level: "probable", change, role, with: other }, "en"), /probably/);

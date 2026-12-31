@@ -5,6 +5,9 @@ import { escape } from "./view.ts";
 
 const items = (all: string[]) => `<ul>${all.map((s) => `<li>${s}</li>`).join("")}</ul>`;
 
+/** Espaces insécables du français : un guillemet ou un deux-points ne reste pas seul en bout de ligne. */
+const tied = (html: string) => html.replace(/« /g, "«\u00a0").replace(/ ([»:;])/g, "\u00a0$1");
+
 export function method(meta: Meta, lang: Lang): string {
   const fr = lang === "fr", n = (value: number) => count(value, lang), p = (value: number) => percent(value, lang);
   const { since_2019: since, free_share, size } = meta.findings;
@@ -15,7 +18,7 @@ export function method(meta: Meta, lang: Lang): string {
   const national = since.from === 2019 && since.to === 2024;
   const source = (key: keyof Meta["files"], name: string) => `<a href="${escape(meta.files[key].page)}">${name}</a>`;
   const corrections = `<div class="scroll" tabindex="0" role="region" aria-label="${fr ? "Domaines corrigés" : "Corrected domains"}"><table><thead><tr><th scope="col">${fr ? "Dans le catalogue" : "In the catalogue"}</th><th scope="col">${fr ? "Affiché" : "Shown"}</th></tr></thead><tbody>${meta.domain_corrections.map((c) => `<tr><td>${escape(c.from)}</td><td>${escape(c.to)}</td></tr>`).join("")}</tbody></table></div>`;
-  if (fr) return `<h2>Ce que montrent les fichiers</h2>
+  if (fr) return tied(`<h2>Ce que montrent les fichiers</h2>
 ${items([
     `Sur les ${n(since.museums)} musées renseignés en ${since.from} et en ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) ont moins d'entrées en ${since.to}. Le musée médian est à ${signed(since.median_change_pct, lang)}.`,
     `En ${share.year}, ${p(share.entries_pct)} des entrées sont gratuites. La part du musée médian est de ${p(share.median_museum_pct)} : le premier chiffre décrit surtout les grands musées. Calcul sur ${n(share.museums)} musées.`,
@@ -65,7 +68,7 @@ ${items([
     `${source("catalogue", "Muséofile")}, fichier du ${date("catalogue")}.`,
     `${source("workbook", "Classeur 2001-2016")}, fichier du ${date("workbook")}.`,
     "Ministère de la Culture, Licence Ouverte. Vérification chaque semaine.",
-  ])}`;
+  ])}`);
   return `<h2>What the files show</h2>
 ${items([
     `Of the ${n(since.museums)} museums with data in both ${since.from} and ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) have fewer admissions in ${since.to}. The median museum is at ${signed(since.median_change_pct, lang)}.`,

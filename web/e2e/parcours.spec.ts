@@ -69,7 +69,7 @@ test("C5 : Brest, 2022 vide d'un seul côté", async ({ page }) => {
 for (const [name, ref, y, said] of [
   ["C6 : Grignan, total incohérent", "2614601", 2017, /Total incohérent avec le détail, non affiché\./],
   ["C7 : Le Mans, deux déclarations", "7218102", 2021, /Deux déclarations pour cette année, non affichées\./],
-  ["C8 : Vitré, gratuité à 0", "3536002", 2024, /78\s000.*Aucune entrée gratuite déclarée : nulle ou non mesurée\./],
+  ["C8 : Vitré, gratuité à 0", "3536002", 2024, /78\s000.*Aucune entrée gratuite déclarée\s: nulle ou non mesurée\./],
   ["C9 : Bintinais, rupture de la part gratuite", "3523803", 2024, /3,6\s% gratuites.*La part gratuite change de plus de 50 points par rapport à l'année précédente disponible\. Le fichier n'en donne pas la raison\./],
   ["C10 : Troyes, nom absent du fichier", "1038703", 2024, /9\s204/],
 ] as const) test(name, async ({ page }) => {
