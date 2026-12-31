@@ -64,8 +64,10 @@ async function compare(a: string, b: string): Promise<Compare> {
 
 // ------------------------------------------------------------------ affiche
 let drawn: { svg: Blob; name: string } | null = null;
-const dataUrl = async (path: string) => {
+/** La police de l'affiche a son propre nom : celle de la page a pu arriver trop tard pour servir. */
+const letters = async (path: string, face: string, weight: string) => {
   const blob = await (await fetch(new URL(path, ROOT))).blob();
+  document.fonts.add(await new FontFace(face, await blob.arrayBuffer(), { weight }).load());
   return await new Promise<string>((done, fail) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result as string);
@@ -84,14 +86,14 @@ $("faire").addEventListener("click", async () => {
   document.body.classList.add("printing");
   try {
     const { OPTICAL, poster, posterText } = await import("./poster.ts");
-    embedded ??= Promise.all(["fonts/bodoni-moda-6.0.1.woff2", "fonts/work-sans-6.0.2.woff2"].map(dataUrl)).then(([name, text]) => ({ name: name!, text: text! }));
+    embedded ??= Promise.all([letters("fonts/bodoni-moda-6.0.1.woff2", "Affiche noms", "400 900"), letters("fonts/work-sans-6.0.2.woff2", "Affiche texte", "100 900")]).then(([name, text]) => ({ name: name!, text: text! }));
     embedded.catch(() => { embedded = null; });
-    const [fonts] = await Promise.all([embedded, document.fonts.load('600 40px "Bodoni Moda"'), document.fonts.load('400 20px "Work Sans"')]);
+    const fonts = await embedded;
     // Mesuré par le navigateur dans un vrai texte SVG : le canevas ignore l'axe optique de la police.
     const ruler = document.createElementNS("http://www.w3.org/2000/svg", "text");
     document.querySelector(".defs")!.append(ruler);
     const measure: Measure = (text, font, size, weight) => {
-      ruler.style.cssText = `font:${weight} ${size}px ${font === "name" ? `"Bodoni Moda",Georgia,serif;font-variation-settings:"opsz" ${OPTICAL}` : '"Work Sans",Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums'}`;
+      ruler.style.cssText = `font:${weight} ${size}px ${font === "name" ? `"Affiche noms";font-variation-settings:"opsz" ${OPTICAL}` : '"Affiche texte";font-variant-numeric:lining-nums tabular-nums'}`;
       ruler.textContent = text;
       return ruler.getComputedTextLength();
     };

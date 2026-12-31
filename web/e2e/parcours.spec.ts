@@ -30,13 +30,13 @@ test("C1, C2 : état initial sur téléphone", async ({ page }) => {
     await expect(figures).toBeInViewport({ ratio: 1 });
   }
   await expect(year(page, 2023).locator(".a .figures")).toBeHidden();
-  // Un nom composé ne se coupe pas au trait d'union : ni dans le cartel, ni dans la phrase, ni dans l'évolution.
+  // Un nom composé ne se coupe pas au trait d'union : ni dans le cartel, ni dans la phrase, ni dans l'évolution. À 320 px, il ne tient pas en 16 px dans le cartel.
   for (const width of [320, 360, 768, 1440]) {
     await page.setViewportSize({ width, height: 640 });
     for (const place of ["#cartel-b h2", "#phrase", "#couverture"]) {
-      const compound = page.locator(`${place} .tied`);
+      const compound = page.locator(`${place} :is(.tied, .tied-wide)`);
       await expect(compound).toHaveText("Miln-le-Rouzic");
-      expect(await compound.evaluate((e) => e.getClientRects().length), `${place} à ${width} px`).toBe(1);
+      expect(await compound.evaluate((e) => e.getClientRects().length), `${place} à ${width} px`).toBe(width === 320 && place === "#cartel-b h2" ? 2 : 1);
     }
   }
 });
@@ -438,18 +438,21 @@ for (const width of [320, 360, 768]) test(`texte à 200 % : rien ne déborde, au
   const check = async (where: string) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), where).toBeLessThanOrEqual(0);
     expect(await page.locator("dialog[open]").evaluateAll((all) => all.map((d) => d.scrollWidth - d.clientWidth).filter((n) => n > 0)), where).toEqual([]);
-    // Un nombre, ou un mot d'un nom de musée ou de ville, tient sur une seule ligne et dans l'écran.
+    // Un nombre, ou un mot d'un nom de musée ou de ville, tient sur une seule ligne et dans l'écran ; une césure montre son trait d'union.
     expect(await page.evaluate(() => {
       const cut: string[] = [], walk = document.createTreeWalker(document.querySelector("dialog[open]") ?? document.body, NodeFilter.SHOW_TEXT);
       for (let node = walk.nextNode(); node; node = walk.nextNode()) {
         const box = node.parentElement!;
         if (!box.checkVisibility() || box.closest(".scroll, script, .skip")) continue;
         const name = box.closest(".name, .city, .who, .where");
-        for (const found of node.textContent!.matchAll(name ? /[^\s-]+/g : /\d[\d\u00a0.,]*\d/g)) {
+        for (const found of node.textContent!.matchAll(name ? /[^\s\u00ad-]+/g : /\d[\d\u00a0.,]*\d/g)) {
           const range = document.createRange();
-          range.setStart(node, found.index);
-          range.setEnd(node, found.index + found[0].length);
-          const rects = [...range.getClientRects()];
+          // Lettre par lettre : le trait d'union d'une césure compte sinon avec la syllabe qui le suit.
+          const rects = [...found[0]].flatMap((_, i) => {
+            range.setStart(node, found.index + i);
+            range.setEnd(node, found.index + i + 1);
+            return [...range.getClientRects()].slice(-1);
+          });
           if (new Set(rects.map((r) => Math.round(r.top))).size > 1 || rects.some((r) => r.right > innerWidth + 1 || r.left < -1)) cut.push(found[0]);
         }
       }
@@ -475,6 +478,26 @@ for (const width of [320, 360, 768]) test(`texte à 200 % : rien ne déborde, au
   await expect(page.locator("#cadres button")).toHaveCount(60);
   await expect(page.locator("#comparables button")).toHaveCount(8);
   await check("mur");
+});
+
+for (const path of ["./", link("7510508", "3536002", 2024)]) test(`police lente : la page garde celle du système, et rien ne bouge quand la police arrive (${path})`, async ({ page }) => {
+  let release = () => {};
+  const late = new Promise<void>((done) => { release = done; });
+  await page.route("**/*.woff2", async (route) => { await late; await route.continue(); });
+  const tops = () => page.locator("h1, h2, p, .row").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top)));
+  await page.goto(path, { waitUntil: "commit" });
+  await expect(page).toHaveURL(/snap=/);
+  await page.waitForTimeout(400);
+  const before = await tops();
+  const arrived = page.waitForResponse("**/*.woff2");
+  release();
+  await arrived;
+  await page.waitForTimeout(300);
+  expect(await tops()).toEqual(before);
+  // L'affiche, elle, attend ses polices.
+  await page.locator("#faire").click();
+  await expect.poll(() => page.locator("#affiche-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => [...document.fonts].filter((f) => f.family.includes("Affiche") && f.status === "loaded").length)).toBe(2);
 });
 
 for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucune cible trop petite à ${width} px`, async ({ page }) => {
