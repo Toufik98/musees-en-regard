@@ -112,7 +112,7 @@ Le mur : les musées utilisables toutes les années d'abord, puis les autres, pa
 - `q` : début des mots du nom, de la ville ou de la référence, sans tenir compte des accents ni de la ponctuation (`peche concarneau`, `st malo`).
 - `region`, `domain` : noms donnés par `/meta`, sans tenir compte des accents ni des majuscules. `complete` : `true` ou `false`.
 - `states`, `totals` et `free` suivent l'ordre de `years`.
-- Afficher toujours la ville, et la référence si `show_ref` est vrai. `file_name` non nul : « nommé {file_name} dans le fichier ».
+- Afficher toujours la ville, et la référence si `show_ref` est vrai (aujourd'hui les deux lignes de Rochefort, `1729904` et `1729905`). `file_name` non nul : « nommé {file_name} dans le fichier ».
 
 ## `GET /api/v1/museums/{ref}`
 

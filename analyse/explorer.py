@@ -41,10 +41,28 @@ RETROGRADES = {
     ("7012201", 2024): "le musée montait déjà (11 215, 16 557, 20 421), et la hausse ne vaut que 63 à 68 % des entrées liées",
     ("7511201", 2015): "témoin de 30 %, baisse près de trois fois plus grande que la ligne liée",
 }
-# référence, première année, dernière année, nom ; le CSV applique le nom actuel à toutes les années
-NOMS_A_AFFICHER = [
-    ("7510403", 2014, 2024, "Crypte archéologique du parvis Notre-Dame"), ("7511402", 2014, 2024, "Les Catacombes"), ("7510507", 2014, 2020, "Galerie de Botanique (Muséum national d'histoire naturelle)"),
-    ("7510508", 2014, 2021, "Galerie d'Anatomie comparée et de Paléontologie (Muséum national d'histoire naturelle)"), ("7510508", 2022, 2024, "muséum national d'histoire naturelle"),
+# Le CSV applique le nom actuel, souvent celui du musée de rattachement, à toutes les lignes et à toutes les années.
+# Sont relues ici toutes les lignes qui partagent leur nom avec une autre de la même ville alors que le classeur 2001-2016 les nomme autrement.
+CLASSEUR = "classeur 2001-2016 : « {} »"
+NOMS_A_AFFICHER = [  # référence, première année, dernière année, nom, décision, source
+    ("7510403", 2014, 2024, "Crypte archéologique du parvis Notre-Dame", "remplacé", CLASSEUR.format("Crypte Archéologique du Parvis Notre-Dame")),
+    ("7511402", 2014, 2024, "Les Catacombes", "remplacé", CLASSEUR.format("Les Catacombes")),
+    ("7510507", 2014, 2020, "Galerie de Botanique (Muséum national d'histoire naturelle)", "remplacé", CLASSEUR.format("Galerie de Botanique (Muséum National National d'Histoire Naturelle)")),
+    ("7510508", 2014, 2021, "Galerie d'Anatomie comparée et de Paléontologie (Muséum national d'histoire naturelle)", "remplacé", CLASSEUR.format("Galerie d'Anatomie Comparée et de Paléontologie (Muséum d'Histoire Naturelle)")),
+    ("7510508", 2022, 2024, "muséum national d'histoire naturelle", "gardé", "CSV : galeries probablement regroupées depuis 2022"),
+    ("7511201", 2014, 2024, "Aquarium tropical (Établissement public de la Porte Dorée)", "remplacé", CLASSEUR.format("Etablissement public de la Porte Dorée - Aquarium Tropical")),
+    ("7511203", 2014, 2024, "Établissement public de la Porte Dorée", "remplacé", CLASSEUR.format("Etablissement Public de la Porte Dorée")),
+    ("7511202", 2014, 2024, "musée national de l'histoire et des cultures de l'immigration", "gardé", CLASSEUR.format("Établissement Public de la Porte Dorée - Musée de l’Histoire de l’Immigration") + ", même lieu"),
+    ("1610202", 2014, 2024, "Musée des Arts du Cognac", "remplacé", CLASSEUR.format("Musée des Arts du Cognac")),
+    ("1610201", 2014, 2024, "musée municipal du Cognac", "gardé", CLASSEUR.format("Musée Municipal de Cognac") + ", même lieu"),
+    ("3018907", 2014, 2024, "Musée des Cultures Taurines", "remplacé", CLASSEUR.format("Musée des Cultures Taurines")),
+    ("4900704", 2014, 2024, "Galerie David d'Angers", "remplacé", CLASSEUR.format("Galerie David d'Angers")),
+    ("4900701", 2014, 2024, "musée des beaux-arts et galerie David-d'Angers", "gardé", CLASSEUR.format("Musée des Beaux-Arts") + " ; ligne de rattachement, galerie comptée avec elle en 2015 et 2016"),
+    ("5763101", 2014, 2024, "Jardin d'Hiver, Musée de la Faïence", "remplacé", CLASSEUR.format("Jardin d'Hiver, Musée de La Faïence")),
+    ("5763102", 2014, 2024, "musée de la faïence et des techniques faïencières", "gardé", CLASSEUR.format("Moulin de la Blies - Musée des Techniques Faïencières") + " ; ligne de rattachement, Jardin d'Hiver compté avec elle en 2016"),
+    ("6938602", 2014, 2024, "Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet", "remplacé", CLASSEUR.format("Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet")),
+    ("1038702", 2014, 2024, "Musée historique de Troyes et de la Champagne", "remplacé", CLASSEUR.format("Musée Historique de Troyes et de la Champagne")),
+    ("1038703", 2014, 2024, "musée de la Renaissance en Champagne", "gardé", CLASSEUR.format("Musée de la Bonneterie") + " ; ligne de rattachement, date du changement de nom inconnue"),
 ]
 CAS_REFERENCE = ["1729904", "1729905", "2901902", "5618101", "7511618", "8313704", "7218102", "1305201", "1038703", "1038704", "2614601", "2505605", "7101404", "2716501"]
 
@@ -276,7 +294,7 @@ def regroupements(c):
     with open(RACINE / "analyse/regroupements.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, list(L[0]), lineterminator="\n"); w.writeheader(); w.writerows(L)
     with open(RACINE / "analyse/noms.csv", "w", newline="", encoding="utf-8") as f:
-        csv.writer(f, lineterminator="\n").writerows([("ref", "annee_debut", "annee_fin", "nom")] + NOMS_A_AFFICHER)
+        csv.writer(f, lineterminator="\n").writerows([("ref", "annee_debut", "annee_fin", "nom", "decision", "source")] + NOMS_A_AFFICHER)
     muets = [{"ref": m, "nom": nom(m), "rattache_a": h, "nom_rattachement": dernier(h, 1)} for h in sorted(parents) for m in sorted(parents[h]) if "lien_avec" in parents[h][m] and m not in absorbes and not any(v(m, a) for a in range(2014, 2025))]
 
     # 3. effet sur la comparaison 2019-2024 : on ajoute en 2019 les lignes absorbées depuis

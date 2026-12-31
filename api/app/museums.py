@@ -186,6 +186,16 @@ def naming(ref: str, years: list[int], in_file: str, in_workbook: str) -> dict:
     return {"name": names[-1]["name"], "file_name": in_file if in_file and not names[-1]["in_file"] else None, "names": names}
 
 
+def names_to_review(by_ref: dict[str, list[dict]], old: dict[str, dict]) -> list[str]:
+    """Lignes de même nom dans la même ville, que le classeur nomme autrement et que personne n'a relues dans noms.csv."""
+    shared, known = defaultdict(list), {row["ref"] for row in reviewed("noms")}
+    for ref, rows in by_ref.items():
+        if latest(rows, "name"):
+            shared[plain(latest(rows, "name")), plain(latest(rows, "city"))].append(ref)
+    return sorted(ref for (name, _), refs in shared.items() if len(refs) > 1 for ref in refs
+                  if ref not in known and plain(old.get(ref, {}).get("name", "")) not in ("", name))
+
+
 def latest(rows: list[dict], key: str) -> str:
     return next((row[key] for row in reversed(rows) if row[key]), "")
 
@@ -307,7 +317,8 @@ def build(attendance: bytes, catalogue: bytes, workbook: bytes, this_year: int) 
         "rows": len(rows), "museums": len(museums), "usable": sum(row["usable"] for row in coverage), "catalogue": len(domains), "workbook": len(old),
         "years": years, "complete_museums": sum(museum["usable_years"] == len(years) for museum in museums), "coverage": coverage,
         "findings": findings(museums, years), "regions": counted(museum["region"] for museum in museums),
-        "domains": counted(domain for museum in museums for domain in museum["domains"]), "domain_corrections": corrections, "groupings": groupings}
+        "domains": counted(domain for museum in museums for domain in museum["domains"]), "domain_corrections": corrections, "groupings": groupings,
+        "names_to_review": names_to_review(by_ref, old)}
 
 
 # ------------------------------------------------------------------ deux musées

@@ -217,6 +217,15 @@ def test_wall_filters(get):
     assert get("/museums", 422, region="Atlantide")["detail"]["code"] == "unknown_filter"
 
 
+@pytest.mark.parametrize(("query", "ref", "in_file"), [
+    ("aquarium", "7511201", "musée national de l'histoire et des cultures de l'immigration"), ("cultures taurines", "3018907", "musée du vieux Nîmes"),
+    ("arts du cognac", "1610202", "musée municipal du Cognac"), ("jardin hiver", "5763101", "musée de la faïence et des techniques faïencières")])
+def test_search_finds_the_name_of_the_place(get, query, ref, in_file):
+    found = {museum["ref"]: museum for museum in get("/museums", q=query)["museums"]}
+    assert found[ref]["file_name"] == in_file == get(f"/museums/{ref}")["file_name"] and not found[ref]["show_ref"]
+    assert ref in {museum["ref"] for museum in get("/museums", q=in_file)["museums"]}
+
+
 # ------------------------------------------------------------------ musées comparables
 def test_similar(get):
     answer = get(f"/museums/{CONCARNEAU}/similar", limit=50)
