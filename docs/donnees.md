@@ -203,7 +203,7 @@ La somme est exacte pour 10700 des 10721 totaux positifs. Elle est fausse dans 1
 
 Une gratuité à 0 est ambiguë : 544 lignes utilisables sur 10696 n'en déclarent aucune, dont 88 en 2024. Le fichier ne dit pas si elle est nulle ou non mesurée.
 
-La part gratuite change de plus de 50 points dans 386 passages sur 9541 entre deux années utilisables, dont 55 à l'arrivée en 2024. Avertir, sans corriger ni parler d'inversion : « La part gratuite change de plus de 50 points par rapport à l'année précédente disponible. Le fichier n'en donne pas la raison. » Garder un message séparé pour une gratuité à 0.
+La part gratuite change de plus de 50 points dans 386 passages sur 9541 entre deux années utilisables, dont 55 à l'arrivée en 2024. Avertir, sans corriger ni parler d'inversion : « La part gratuite change de plus de 50 points par rapport à l'année précédente disponible. Ces chiffres ne disent pas pourquoi. » Garder un message séparé pour une gratuité à 0.
 
 ## Trois constats
 
