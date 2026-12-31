@@ -62,7 +62,7 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .half.b { padding-right: var(--pad); }
 .bar { flex: none; width: 100%; min-width: 0; height: var(--thick); display: block; overflow: hidden; }
 /* Sur téléphone, l'année choisie écrit ses valeurs sous ses deux barres. */
-.figures { display: none; gap: .5rem; padding-inline: .4rem; font-size: .8rem; line-height: 1.4; }
+.figures { display: none; flex-wrap: wrap; column-gap: .5rem; padding-inline: .4rem; font-size: .8rem; line-height: 1.4; }
 .row:has(:checked) .figures { display: flex; }
 .half.a { flex-direction: column-reverse; }
 .half.a .figures { justify-content: flex-end; }
@@ -83,7 +83,8 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .readings { font-size: .875rem; line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; }
 .readings > * { display: flex; flex-direction: column; justify-content: space-between; }
 .when { color: var(--soft); }
-.total { font-size: 1.5rem; line-height: 1.15; font-weight: 700; }
+/* Sept chiffres tiennent sur une ligne, même à 320 px. */
+.total { font-size: clamp(1.05rem, 5.5vw, 1.5rem); line-height: 1.15; font-weight: 700; white-space: nowrap; }
 .a .total { color: var(--a); }
 .b .total { color: var(--b); }
 .total.none { color: var(--ink); font-size: 1.1rem; }
@@ -119,7 +120,7 @@ dialog::backdrop { background: rgb(40 5 10 / .8); }
 .desk .button:not(.quiet) { background: var(--wall); color: #fff; }
 .desk .quiet { color: var(--wall); }
 .desk details { margin-top: 1rem; font-size: .9rem; }
-.desk summary { min-height: 2.75rem; padding-block: .6rem; font-weight: 600; cursor: pointer; }
+
 .desk details p { margin-bottom: .5rem; }
 dialog :focus-visible { outline-color: var(--ink); }
 
@@ -154,7 +155,11 @@ dialog :focus-visible { outline-color: var(--ink); }
 .what { font-size: .8rem; color: var(--soft); }
 #mur-suite { margin-top: 1.25rem; }
 
-.values summary { display: inline-block; min-height: 2.75rem; padding-block: .6rem; font-weight: 600; cursor: pointer; }
+/* Le signe dit que le bloc s'ouvre, puis qu'il se referme. */
+summary { display: flex; align-items: center; gap: .6rem; width: fit-content; min-height: 2.75rem; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+" / ""; flex: none; width: 1.5rem; border: 1.5px solid; text-align: center; line-height: 1.35rem; }
+[open] > summary::before { content: "−" / ""; }
 .scroll { overflow-x: auto; background: #fff; color: var(--ink); }
 table { border-collapse: collapse; width: 100%; font-size: .875rem; font-variant-numeric: tabular-nums lining-nums; }
 th, td { padding: .4rem .6rem; text-align: right; border-bottom: 1px solid #d9d0c8; white-space: nowrap; }
@@ -186,7 +191,10 @@ td[colspan] { color: var(--soft); }
   .duel { margin-top: 1.25rem; }
   .half, .half.a { flex-direction: row; justify-content: flex-start; align-items: center; gap: .75rem; }
   .bar { flex: 1; width: auto; }
-  .figures, .row:has(:checked) .figures { display: flex; flex-direction: column; flex: none; gap: 0; padding: 0; width: 4.2rem; font-size: .8rem; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; }
+  .figures, .row:has(:checked) .figures { display: flex; flex-direction: column; flex: none; gap: 0; padding: 0; width: var(--figures); font-size: .8rem; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; }
+  /* Une seule largeur pour toutes les années : les barres gardent la même échelle. Plus large pour « aucune déclarée ». */
+  .rows { --figures: 4.2rem; }
+  .rows:has(.nil) { --figures: 6.6rem; }
   .half.b .figures { text-align: right; }
   .none { color: var(--soft); }
 }
@@ -196,7 +204,8 @@ td[colspan] { color: var(--soft); }
   .name { font-size: 3.1rem; }
   .name.medium { font-size: 2.6rem; }
   .name.long { font-size: 1.9rem; }
-  .figures, .row:has(:checked) .figures { width: 8rem; flex-direction: row; gap: .6rem; font-size: .95rem; }
+  .rows, .rows:has(.nil) { --figures: 8.2rem; }
+  .figures, .row:has(:checked) .figures { flex-direction: row; gap: 0 .6rem; font-size: .95rem; }
   .half.a .figures { justify-content: flex-start; }
   .half.b .figures { justify-content: flex-end; }
   .tickets { grid-template-columns: repeat(4, minmax(0, 1fr)); }

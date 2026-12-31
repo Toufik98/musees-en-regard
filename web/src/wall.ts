@@ -1,6 +1,6 @@
 /** Le mur : choisir le musée d'un côté. D'abord les comparables à celui d'en face, puis tous les cadres. */
 import { get, Refused } from "./api.ts";
-import type { Card, Lang, Meta, Museum, Side } from "./data.ts";
+import type { Lang, Meta, Museum, Page, Side } from "./data.ts";
 import { nameAt } from "./data.ts";
 import { capital, count, TEXT } from "./text.ts";
 import * as view from "./view.ts";
@@ -8,7 +8,6 @@ import * as view from "./view.ts";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const PAGE = 60;
 interface Room { side: Side; here: Museum; facing: Museum; lang: Lang; meta: Meta | null; hang(ref: string): Promise<void> }
-interface Page { total: number; years: number[]; museums: Card[] }
 
 let room: Room;
 let shown = 0;
@@ -100,7 +99,7 @@ function wire(): void {
   $("mur-suite").addEventListener("click", () => void list(true));
   $("mur-reessayer").addEventListener("click", () => again());
   $("mur-fermer").addEventListener("click", () => $<HTMLDialogElement>("mur").close());
-  $("mur").addEventListener("close", () => { asking?.abort(); document.querySelector<HTMLElement>(`[data-change="${room.side}"]`)!.focus(); });
+  $("mur").addEventListener("close", () => asking?.abort());
   $("mur").addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>("button[data-ref]");
     if (button && button.getAttribute("aria-disabled") !== "true") void hang(button.dataset.ref!);
@@ -135,6 +134,8 @@ export function openWall(next: Room): void {
     if (select.length > 1 || !items) continue;
     for (const { name, museums } of items) select.add(new Option(`${name} (${count(museums, lang)})`, name));
   }
+  // À la fermeture, le navigateur rend le focus à l'élément qui l'avait ici. Le reprendre dans « close », qui arrive plus tard, le volerait.
+  document.querySelector<HTMLElement>(`[data-change="${side}"]`)!.focus();
   dialog.showModal();
   if (changed || !shown) { void list(); void comparables(); } else say("");
 }

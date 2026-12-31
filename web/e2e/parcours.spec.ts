@@ -277,6 +277,112 @@ test("latence et erreur : la page reste lisible, puis Réessayer", async ({ page
   await expect(page.locator("#cartel-b")).not.toContainText("Brest");
 });
 
+const TWINS = [["5618101", "Musée de la Compagnie des Indes", [2014, 2015, 2022]], ["5618102", "Musée national de la marine", [2014, 2015, 2022]],
+  ["0615501", "Musée national de Vallauris (la Guerre et la Paix de Picasso)", [2015, 2016]], ["0615502", "Musée Magnelli - musée de la céramique", [2015, 2016]]] as const;
+for (const [ref, twin, years] of TWINS) test(`même total qu'un autre musée : ${ref} le nomme, sous ses propres chiffres`, async ({ page, request }) => {
+  const { a } = await (await request.get(`api/v1/compare?a=${ref}&b=${CONCARNEAU}`)).json();
+  for (const y of years) {
+    await open(page, link(ref, CONCARNEAU, y));
+    await expect(page.locator("#etat")).not.toContainText("n'a pas pu");
+    await expect(page.locator("#lecture-a")).toContainText(`Même total que ${twin}`);
+    expect((await page.locator("#lecture-a .total").innerText()).replace(/\D/g, "")).toBe(String(a.years.find((e: { year: number }) => e.year === y).total));
+    await expect(page.locator("#cartel-a h2")).toHaveText(a.name.charAt(0).toUpperCase() + a.name.slice(1));
+    await expect(page.locator("#reserves")).toContainText(`même total que ${twin}`);
+  }
+  await expect(page.locator("#csv")).toHaveAttribute("href", new RegExp(`a=${ref}&b=${CONCARNEAU}`));
+});
+
+/** Tout ce qui se lit ou s'emporte : une page mélangée ne peut pas rester la même. */
+const everything = (page: Page) => page.evaluate(() => [...["phrase", "cartel-a", "cartel-b", "annees", "lecture-a", "lecture-b", "couverture", "echelle", "reserves", "valeurs"].map((id) => document.getElementById(id)!.innerHTML),
+  (document.getElementById("csv") as HTMLAnchorElement).href, (document.getElementById("langue") as HTMLAnchorElement).href, document.querySelector<HTMLInputElement>("#annees :checked")!.value]);
+test("une réponse illisible ne change rien à la page : ni au mur, ni au retour, ni au départ", async ({ page }) => {
+  const spoil = () => page.route("**/api/v1/compare?*", async (route) => {
+    const response = await route.fetch(), body = await response.json();
+    for (const y of body.b.years) y.perimeter = null;
+    await route.fulfill({ response, json: body });
+  });
+  await open(page, link(CONCARNEAU, BREST, 2019));
+  const before = await everything(page);
+  await spoil();
+  await page.locator("[data-change=b]").click();
+  await page.locator("#comparables button").first().click();
+  await expect(page.locator("#mur-etat")).toHaveText("Ce musée n'a pas pu être chargé.");
+  await page.keyboard.press("Escape");
+  expect(await everything(page)).toEqual(before);
+  await expect(page).toHaveURL(/b=2901901&y=2019/);
+
+  await page.goto(link("5618101", DINAN, 2022));
+  await expect(page.locator("#etat")).toHaveText("Ce musée n'a pas pu être chargé.");
+  await expect(page.locator("#cartel-a")).toContainText("Musée de la pêche");
+  await expect(page.locator("#lecture-a")).toContainText(/42\s814/);
+  await expect(page.locator("#csv")).toHaveAttribute("href", /a=2903901&b=5603401/);
+  await page.unroute("**/api/v1/compare?*");
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator("#cartel-a")).toContainText("Port-Louis");
+});
+
+test("clavier : fermer le mur ou l'affiche ne reprend pas le focus après coup", async ({ page }) => {
+  await open(page);
+  for (const [opener, dialog] of [["[data-change=b]", "#mur"], ["#faire", "#affiche"]] as const) {
+    await page.locator(opener).click();
+    await expect(page.locator(dialog)).toBeVisible();
+    // L'événement « close » arrive après la fermeture : un visiteur rapide est déjà ailleurs.
+    await page.evaluate((id) => new Promise((done) => {
+      const box = document.querySelector<HTMLDialogElement>(id)!;
+      box.addEventListener("close", () => setTimeout(done), { once: true });
+      box.close();
+      document.querySelector<HTMLInputElement>("#annees :checked")!.focus();
+    }), dialog);
+    await expect(page.locator("#annees :checked")).toBeFocused();
+  }
+  await page.keyboard.press("ArrowUp");
+  await expect(answer(page)).toContainText("en 2023");
+});
+
+test("clavier : une année choisie avant l'arrivée des données garde le focus et reste choisie", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route("**/api/v1/compare?*", async (route) => { await held; await route.continue(); });
+  await page.goto("./");
+  await page.locator("[value='2024']").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(answer(page)).toContainText("en 2023");
+  const answered = page.waitForResponse("**/api/v1/compare?*");
+  release();
+  await answered;
+  await expect(page.locator(".duel")).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("[value='2023']")).toBeFocused();
+  await expect(answer(page)).toContainText("en 2023");
+  await page.keyboard.press("ArrowUp");
+  await expect(answer(page)).toContainText("en 2022");
+});
+
+test("un tableau qui montre qu'il s'ouvre", async ({ page }) => {
+  await open(page);
+  const summary = page.locator(".values summary"), sign = () => summary.evaluate((e) => getComputedStyle(e, "::before").content);
+  expect(await sign()).toContain("+");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#valeurs")).toBeVisible();
+  expect(await sign()).toContain("−");
+});
+
+test("zéro entrée gratuite : « aucune déclarée », jamais « 0 », sauf dans le CSV", async ({ page, request }) => {
+  for (const [path, none] of [["", "aucune déclarée"], ["en/", "none reported"]] as const) {
+    await open(page, path + link(CONCARNEAU, "3536002", 2024));
+    await expect(year(page, 2024).locator(".b .figures")).toContainText(none);
+    await expect(right(page)).toContainText(none);
+    await page.locator(".values summary").click();
+    await expect(page.locator("#valeurs tbody tr").last()).toContainText(none);
+    await page.locator("#faire").click();
+    await expect(page.locator("#affiche-texte")).toContainText(none);
+    for (const text of [await page.locator("main").innerText(), await page.locator("#affiche-texte").innerHTML()]) expect(text).not.toMatch(/(^|[^\d.,])0([.,]0)?\s?(%|gratuites|free)/);
+    await page.locator("#fermer").click();
+  }
+  const csv = await (await request.get(`api/v1/compare.csv${link(CONCARNEAU, "3536002")}`)).text();
+  expect(csv).toMatch(/3536002,.*,2024,.*,78000,0,78000,0/);
+});
+
 test("langue : la paire suit ; adresse inconnue : 404 avec un retour", async ({ page }) => {
   await open(page, link(CONCARNEAU, BREST, 2019));
   await page.getByRole("link", { name: "English" }).click();
@@ -299,6 +405,12 @@ for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucun
     await page.waitForLoadState("networkidle");
     await check(path);
   }
+  // Même échelle pour toutes les années, même à côté de « aucune déclarée ».
+  await page.goto(link("7510508", "3536002", 2024));
+  await expect(page).toHaveURL(/snap=/);
+  expect(new Set(await page.locator("#annees .bar").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().width)))).size).toBe(1);
+  await check("aucune déclarée");
+  expect(await page.locator(".total").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))).toEqual([0, 0]);
   await page.locator(".values summary").click();
   await check("tableau ouvert");
   await page.locator("#faire").click();

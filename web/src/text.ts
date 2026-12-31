@@ -9,7 +9,8 @@ export const count = (value: number, lang: Lang): string => value.toLocaleString
 const decimal = (value: number, lang: Lang) => value.toLocaleString(LOCALE[lang], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const percent = (value: number, lang: Lang): string => `${decimal(value, lang)}${lang === "fr" ? NBSP : ""}%`;
 export const signed = (value: number, lang: Lang): string => `${value > 0 ? "+" : value < 0 ? "−" : ""}${percent(Math.abs(value), lang)}`;
-export const longDate = (iso: string, lang: Lang): string =>
+/** Sans date connue, rien : jamais « 1970 ». */
+export const longDate = (iso: string | null, lang: Lang): string => iso === null ? "" :
   new Date(iso).toLocaleDateString(LOCALE[lang], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, lang === "fr" ? "1er " : "1 ");
 export const list = (items: (string | number)[], lang: Lang): string => new Intl.ListFormat(LOCALE[lang], { type: "conjunction" }).format(items.map(String));
 /** Les noms du fichier commencent en minuscule : une majuscule en tête de cartel. */
@@ -31,12 +32,15 @@ const FR = {
   shareBreak: "La part gratuite change de plus de 50 points par rapport à l'année précédente disponible. Le fichier n'en donne pas la raison.",
   noShared: "Aucune année commune. Choisissez un autre musée.",
   disrupted: "2020 et 2021\u00a0: années marquées par les fermetures sanitaires.",
-  credit: (date: string) => `Ministère de la Culture, Licence Ouverte. Fichier du ${date}.`,
+  credit: (date: string) => `Ministère de la Culture, Licence Ouverte.${date && ` Fichier du ${date}.`}`,
   coverage: (n: number, total: number) => `${n} ${n > 1 ? "années communes" : "année commune"} sur ${total}`,
   scale: (max: string) => `Même échelle des deux côtés\u00a0: la barre la plus longue vaut ${max} entrées.`,
   entries: (n: string) => `${n} entrées`,
   split: (free: string, paid: string) => `${free} gratuites, ${paid} payantes`,
   freeShare: (share: string) => `${share} gratuites`,
+  none: "aucune déclarée",
+  onlyPaid: (paid: string) => `${paid} payantes`,
+  freeNone: "gratuites\u00a0: aucune déclarée",
   named: (name: string) => `nommé «\u00a0${name}\u00a0» dans le fichier`,
   unnamed: "sans nom dans le fichier",
   linked: (museum: string) => `Relié à ${museum}. Ses entrées y sont peut-être déjà comptées.`,
@@ -94,12 +98,15 @@ const EN: typeof FR = {
   shareBreak: "The free share changes by more than 50 points from the previous available year. The file does not give the reason.",
   noShared: "No shared year. Choose another museum.",
   disrupted: "2020 and 2021: years affected by pandemic closures.",
-  credit: (date) => `French Ministry of Culture, Open Licence. File dated ${date}.`,
+  credit: (date) => `French Ministry of Culture, Open Licence.${date && ` File dated ${date}.`}`,
   coverage: (n, total) => `${n} shared ${n > 1 ? "years" : "year"} out of ${total}`,
   scale: (max) => `Same scale on both sides: the longest bar is ${max} admissions.`,
   entries: (n) => `${n} admissions`,
   split: (free, paid) => `${free} free, ${paid} paid`,
   freeShare: (share) => `${share} free`,
+  none: "none reported",
+  onlyPaid: (paid) => `${paid} paid`,
+  freeNone: "free: none reported",
   named: (name) => `named “${name}” in the file`,
   unnamed: "no name in the file",
   linked: (museum) => `Linked to ${museum}. Its admissions may already be counted there.`,
@@ -145,12 +152,18 @@ export const TEXT = { fr: FR, en: EN };
 
 /** Un autre musée cité. S'il porte le nom de celui dont on parle (« self »), sa référence les distingue. */
 const place = (n: Neighbour, self = "") => {
+  if (n.name === null) return n.ref;
   const where = [n.city, n.name.toLowerCase() === self.toLowerCase() && n.ref].filter(Boolean).join(", ");
   return `${capital(n.name)}${where ? ` (${where})` : ""}`;
 };
 
-/** « 100 % » seulement si aucune entrée n'est payante : une part arrondie garde sa décimale. */
-export const share = (y: Year, lang: Lang): string => y.paid === 0 ? `100${lang === "fr" ? NBSP : ""}%` : percent(y.free_share_pct!, lang);
+/** Zéro entrée gratuite : nulle ou non mesurée, donc ni « 0 » ni « 0,0 % ». Le CSV garde la valeur du fichier.
+ * « 100 % » seulement si aucune entrée n'est payante : une part arrondie garde sa décimale. */
+export const share = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : y.paid === 0 ? `100${lang === "fr" ? NBSP : ""}%` : percent(y.free_share_pct!, lang);
+
+export const freeCount = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : count(y.free!, lang);
+export const freeShare = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].freeNone : TEXT[lang].freeShare(share(y, lang));
+export const split = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].onlyPaid(count(y.paid!, lang)) : TEXT[lang].split(count(y.free!, lang), count(y.paid!, lang));
 
 /** Le musée, jamais sa ville seule : un chiffre donné « à Paris » se lirait comme celui de tout Paris.
  * Deux noms pareils se distinguent par la ville, ou par la référence dans la même ville. */
@@ -164,7 +177,6 @@ export function label(pair: Pick<Compare, "a" | "b">, side: Side, year: number):
 function claim(y: Year, lang: Lang, short = false): string {
   const fr = lang === "fr";
   if (y.free_share_pct === null) return fr ? "pas de donnée utilisable" : "no usable data";
-  // Zéro entrée gratuite déclarée : nulle ou non mesurée, donc jamais « 0 % d'entrées gratuites ».
   if (y.free === 0) return fr ? "aucune entrée gratuite déclarée" : "no free admissions reported";
   return share(y, lang) + (short ? "" : fr ? " d'entrées gratuites" : " free admissions");
 }
@@ -193,8 +205,14 @@ export function perimeter(p: Perimeter, lang: Lang, self = ""): string {
   return { grouping: `The scope${w} changed: the total${w} also includes ${who}.`, split: `The scope${w} changed: ${who} ${p.with.length > 1 ? "are" : "is"}${w} separate again.`, transfer: `The whole total${w} comes from another row: ${who}.` }[p.change];
 }
 
+/** Le musée au même total, par son nom ; par sa référence si son nom n'a pas pu être lu. */
+const sameTotal = (refs: string[], others: Neighbour[], lang: Lang, self: string): string => {
+  const who = list(refs.map((ref) => { const other = others.find((o) => o.ref === ref); return other ? place(other, self) : ref; }), lang);
+  return lang === "fr" ? `même total que ${who}.` : `same total as ${who}.`;
+};
+
 /** Ce qu'il faut savoir d'une année, dans l'ordre d'importance. */
-export function yearNotes(y: Year, lang: Lang, self = ""): string[] {
+export function yearNotes(y: Year, lang: Lang, self = "", others: Neighbour[] = []): string[] {
   const t = TEXT[lang];
   if (y.state === "inconsistent") return [`${t.inconsistent}.`];
   if (y.state === "duplicate") return [`${t.duplicate}.`];
@@ -202,10 +220,7 @@ export function yearNotes(y: Year, lang: Lang, self = ""): string[] {
   found.push(...y.perimeter.map((p) => perimeter(p, lang, self)));
   if (y.notes.includes("free_zero")) found.push(`${t.freeZero}.`);
   if (y.notes.includes("share_break")) found.push(t.shareBreak);
-  if (y.identical_total_with.length) {
-    const who = list(y.identical_total_with.map((n) => place(n, self)), lang);
-    found.push(lang === "fr" ? `Même total que ${who}.` : `Same total as ${who}.`);
-  }
+  if (y.identical_total_with.length) found.push(capital(sameTotal(y.identical_total_with, others, lang, self)));
   return found;
 }
 
@@ -228,6 +243,9 @@ export function pairNotes(pair: Compare, lang: Lang): Notes {
     const at = (test: (y: Year) => boolean) => museum.years.filter(test).map((y) => y.year);
     const say = (when: number[], text: string) => { if (when.length) notes.push(`${list(when, lang)}${colon}${text}`); };
     for (const y of museum.years) for (const p of y.perimeter) { const text = perimeter(p, lang, nameAt(museum, y.year).name); say([y.year], text.charAt(0).toLowerCase() + text.slice(1)); }
+    // Le musée d'en face est déjà dit pour la paire.
+    const facing = pair[side === "a" ? "b" : "a"].ref;
+    for (const ref of new Set(museum.years.flatMap((y) => y.identical_total_with))) if (ref !== facing) say(at((y) => y.identical_total_with.includes(ref)), sameTotal([ref], pair.others ?? [], lang, nameAt(museum, last).name));
     if (museum.linked_to) notes.push(t.linked(place(museum.linked_to, nameAt(museum, last).name)));
     say(at((y) => y.state === "inconsistent"), `${t.inconsistent.toLowerCase()}.`);
     say(at((y) => y.state === "duplicate"), fr ? "deux déclarations la même année, non affichées." : "two entries for the same year, not shown.");

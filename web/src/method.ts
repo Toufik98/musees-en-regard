@@ -11,18 +11,18 @@ const tied = (html: string) => html.replace(/« /g, "«\u00a0").replace(/ ([»:;
 export function method(meta: Meta, lang: Lang): string {
   const fr = lang === "fr", n = (value: number) => count(value, lang), p = (value: number) => percent(value, lang);
   const { since_2019: since, free_share, size } = meta.findings;
-  const share = free_share.at(-1)!;
+  const share = free_share.at(-1);
   const [first, last] = [meta.years[0]!, meta.years.at(-1)!];
-  const date = (key: keyof Meta["files"]) => longDate(meta.files[key].published_at, lang);
+  const date = (key: string) => { const known = longDate(meta.files[key]!.published_at, lang); return known && (fr ? `, fichier du ${known}` : `, file dated ${known}`); };
   // Calcul fait à la main pour ces deux années seulement : il disparaît si le fichier avance.
-  const national = since.from === 2019 && since.to === 2024;
-  const source = (key: keyof Meta["files"], name: string) => `<a href="${escape(meta.files[key].page)}">${name}</a>`;
+  const national = since?.from === 2019 && since.to === 2024;
+  const source = (key: string, name: string) => `<a href="${escape(meta.files[key]!.page)}">${name}</a>`;
   const corrections = `<div class="scroll" tabindex="0" role="region" aria-label="${fr ? "Domaines corrigés" : "Corrected domains"}"><table><thead><tr><th scope="col">${fr ? "Dans le catalogue" : "In the catalogue"}</th><th scope="col">${fr ? "Affiché" : "Shown"}</th></tr></thead><tbody>${meta.domain_corrections.map((c) => `<tr><td>${escape(c.from)}</td><td>${escape(c.to)}</td></tr>`).join("")}</tbody></table></div>`;
   if (fr) return tied(`<h2>Ce que montrent les fichiers</h2>
 ${items([
-    `Sur les ${n(since.museums)} musées renseignés en ${since.from} et en ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) ont moins d'entrées en ${since.to}. Le musée médian est à ${signed(since.median_change_pct, lang)}.`,
-    `En ${share.year}, ${p(share.entries_pct)} des entrées sont gratuites. La part du musée médian est de ${p(share.median_museum_pct)} : le premier chiffre décrit surtout les grands musées. Calcul sur ${n(share.museums)} musées.`,
-    `En ${size.year}, le musée médian déclare ${n(size.median_entries)} entrées.`,
+    ...(since ? [`Sur les ${n(since.museums)} musées renseignés en ${since.from} et en ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) ont moins d'entrées en ${since.to}. Le musée médian est à ${signed(since.median_change_pct, lang)}.`] : []),
+    ...(share ? [`En ${share.year}, ${p(share.entries_pct)} des entrées sont gratuites. La part du musée médian est de ${p(share.median_museum_pct)} : le premier chiffre décrit surtout les grands musées. Calcul sur ${n(share.museums)} musées.`] : []),
+    ...(size ? [`En ${size.year}, le musée médian déclare ${n(size.median_entries)} entrées.`] : []),
     ...(national ? [`Le total des musées renseignés en 2019 et en 2024 augmente entre 4 et 5 %, une fois mis à part le Muséum national d'histoire naturelle, dont les galeries ont probablement été regroupées en 2022, et le musée Carnavalet, fermé presque toute l'année 2019. Le résultat dépend des regroupements corrigés.`] : []),
   ])}
 <h2>Ce qui est compté</h2>
@@ -64,16 +64,16 @@ ${items([
 ${corrections}
 <h2>Sources</h2>
 ${items([
-    `${source("attendance", "Fréquentation des Musées de France")}, fichier du ${date("attendance")}.`,
-    `${source("catalogue", "Muséofile")}, fichier du ${date("catalogue")}.`,
-    `${source("workbook", "Classeur 2001-2016")}, fichier du ${date("workbook")}.`,
+    `${source("attendance", "Fréquentation des Musées de France")}${date("attendance")}.`,
+    `${source("catalogue", "Muséofile")}${date("catalogue")}.`,
+    `${source("workbook", "Classeur 2001-2016")}${date("workbook")}.`,
     "Ministère de la Culture, Licence Ouverte. Vérification chaque semaine.",
   ])}`);
   return `<h2>What the files show</h2>
 ${items([
-    `Of the ${n(since.museums)} museums with data in both ${since.from} and ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) have fewer admissions in ${since.to}. The median museum is at ${signed(since.median_change_pct, lang)}.`,
-    `In ${share.year}, ${p(share.entries_pct)} of admissions are free. The median museum's share is ${p(share.median_museum_pct)}: the first figure mostly describes large museums. Based on ${n(share.museums)} museums.`,
-    `In ${size.year}, the median museum reports ${n(size.median_entries)} admissions.`,
+    ...(since ? [`Of the ${n(since.museums)} museums with data in both ${since.from} and ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) have fewer admissions in ${since.to}. The median museum is at ${signed(since.median_change_pct, lang)}.`] : []),
+    ...(share ? [`In ${share.year}, ${p(share.entries_pct)} of admissions are free. The median museum's share is ${p(share.median_museum_pct)}: the first figure mostly describes large museums. Based on ${n(share.museums)} museums.`] : []),
+    ...(size ? [`In ${size.year}, the median museum reports ${n(size.median_entries)} admissions.`] : []),
     ...(national ? ["The total for museums with data in both 2019 and 2024 rises by between 4 and 5%, once two museums are set aside: the Muséum national d'histoire naturelle, whose galleries were probably grouped in 2022, and the Musée Carnavalet, closed for almost all of 2019. The result depends on which groupings are corrected."] : []),
   ])}
 <h2>What is counted</h2>
@@ -115,9 +115,9 @@ ${items([
 ${corrections}
 <h2>Sources</h2>
 ${items([
-    `${source("attendance", "Attendance of Musées de France")}, file dated ${date("attendance")}.`,
-    `${source("catalogue", "Muséofile")}, file dated ${date("catalogue")}.`,
-    `${source("workbook", "2001-2016 workbook")}, file dated ${date("workbook")}.`,
+    `${source("attendance", "Attendance of Musées de France")}${date("attendance")}.`,
+    `${source("catalogue", "Muséofile")}${date("catalogue")}.`,
+    `${source("workbook", "2001-2016 workbook")}${date("workbook")}.`,
     "French Ministry of Culture, Open Licence. Checked every week.",
   ])}`;
 }

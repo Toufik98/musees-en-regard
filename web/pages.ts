@@ -1,7 +1,6 @@
 /** Pages complètes, écrites au build : le premier face-à-face se lit sans JavaScript. */
 import type { Compare, Lang, Meta } from "./src/data.ts";
-import { longest } from "./src/data.ts";
-import { count, evolution, longDate, pairNotes, sentence, TEXT } from "./src/text.ts";
+import { longDate, TEXT } from "./src/text.ts";
 import { method } from "./src/method.ts";
 import * as view from "./src/view.ts";
 
@@ -37,7 +36,7 @@ ${body}
 </main>
 <footer class="foot">
 <p><strong>${t.noEffect}</strong> ${t.unit}</p>
-<p id="credit">${t.credit(longDate(source.meta.files.attendance.published_at, lang))} ${page !== "method" ? `<a href="${BASE}${PATHS.method[lang]}">${fr ? "Méthode et limites" : "Method and limits"}</a>` : ""}</p>
+<p id="credit">${t.credit(longDate(source.meta.files.attendance!.published_at, lang))} ${page !== "method" ? `<a href="${BASE}${PATHS.method[lang]}">${fr ? "Méthode et limites" : "Method and limits"}</a>` : ""}</p>
 </footer>
 </body>
 </html>
@@ -47,21 +46,22 @@ ${body}
 export function home(source: Source, lang: Lang): string {
   const { pair } = source;
   const fr = lang === "fr", t = TEXT[lang];
-  const foot = (side: "a" | "b") => `<div class="${side}"><div id="lecture-${side}" class="reading">${view.reading(pair[side], YEAR, lang)}</div><button type="button" class="link" data-change="${side}">${fr ? "Changer de musée" : "Change museum"}</button></div>`;
-  const body = `<p id="phrase" class="claim">${view.tied(sentence(pair, YEAR, lang))}</p>
+  const now = view.page(pair, YEAR, lang);
+  const foot = (side: "a" | "b") => `<div class="${side}"><div id="lecture-${side}" class="reading">${now[`lecture-${side}`]}</div><button type="button" class="link" data-change="${side}">${fr ? "Changer de musée" : "Change museum"}</button></div>`;
+  const body = `<p id="phrase" class="claim">${now.phrase}</p>
 <p id="etat" class="status" role="status"></p><button type="button" id="reessayer" class="button quiet" hidden>${t.retry}</button>
 <section class="duel" aria-label="${fr ? "Face-à-face" : "Face to face"}">
 <svg class="defs" aria-hidden="true"><defs>${(["a", "b"] as const).map((side) => `<pattern id="hachures-${side}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(${side === "a" ? 45 : -45})"><rect class="line-${side}" width="2.2" height="6"/></pattern>`).join("")}</defs></svg>
-<div class="cartels"><div id="cartel-a" class="a">${view.cartel(pair.a, YEAR, lang)}</div><div id="cartel-b" class="b">${view.cartel(pair.b, YEAR, lang)}</div></div>
+<div class="cartels"><div id="cartel-a" class="a">${now["cartel-a"]}</div><div id="cartel-b" class="b">${now["cartel-b"]}</div></div>
 <div id="annees" class="rows" role="radiogroup" aria-label="${fr ? "Année" : "Year"}">${view.rows(pair, YEAR, lang)}</div>
 <div class="readings">${foot("a")}${foot("b")}</div>
 </section>
 <div class="under">
 <p class="legend"><span><i class="key free"></i>${t.free}</span><span><i class="key paid"></i>${t.paid}</span><span><i class="key void"></i>${t.empty}</span></p>
-<p id="couverture"><strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${view.tied(evolution(pair, lang))}</p>
-<p id="echelle">${t.scale(count(longest(pair), lang))} ${t.disrupted}</p>
-<ul id="reserves" class="remarks">${view.remarks(pairNotes(pair, lang))}</ul>
-<details class="values"><summary>${t.allValues}</summary><div class="scroll" tabindex="0" role="region" aria-label="${t.allValues}"><table id="valeurs">${view.table(pair, lang)}</table></div></details>
+<p id="couverture">${now.couverture}</p>
+<p id="echelle">${now.echelle}</p>
+<ul id="reserves" class="remarks">${now.reserves}</ul>
+<details class="values"><summary>${t.allValues}</summary><div class="scroll" tabindex="0" role="region" aria-label="${t.allValues}"><table id="valeurs">${now.valeurs}</table></div></details>
 <div class="actions"><button type="button" id="faire" class="button">${fr ? "Faire l'affiche" : "Make the poster"}</button><button type="button" id="copier" class="button quiet">${fr ? "Copier le lien" : "Copy link"}</button><a id="csv" class="button quiet" href="${BASE}api/v1/compare.csv?a=${pair.a.ref}&amp;b=${pair.b.ref}" download>${fr ? "Télécharger le CSV" : "Download CSV"}</a></div>
 <p id="lien-etat" class="status" role="status"></p><input id="lien" class="copy" readonly hidden aria-label="${fr ? "Lien à copier" : "Link to copy"}">
 </div>

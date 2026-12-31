@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, withYear } from "../src/link.ts";
 import { method } from "../src/method.ts";
-import { count, evolution, pairNotes, perimeter, sentence, share, TEXT, yearNotes } from "../src/text.ts";
+import { count, evolution, longDate, pairNotes, perimeter, sentence, share, TEXT, yearNotes } from "../src/text.ts";
 import { tied } from "../src/view.ts";
 import { change, EMPTY, meta, pair } from "./pair.ts";
 
@@ -38,7 +38,10 @@ test("100 % seulement si aucune entrée n'est payante", () => {
   const y = pair().a.years[0]!;
   assert.equal(plain(share({ ...y, total: 12000, free: 12000, paid: 0, free_share_pct: 100 }, "fr")), "100 %");
   assert.equal(plain(share({ ...y, total: 16479, free: 16478, paid: 1, free_share_pct: 100 }, "fr")), "100,0 %");
-  assert.equal(share({ ...y, free: 0, free_share_pct: 0 }, "en"), "0.0%");
+  assert.equal(share({ ...y, free: 0, free_share_pct: 0 }, "en"), "none reported");
+  assert.equal(share({ ...y, free: 0, free_share_pct: 0 }, "fr"), "aucune déclarée");
+  // Une part arrondie à 0,0 % n'est pas un zéro déclaré.
+  assert.equal(plain(share({ ...y, total: 50000, free: 12, paid: 49988, free_share_pct: 0 }, "fr")), "0,0 %");
 });
 
 test("le musée est nommé, jamais sa ville seule ; deux noms pareils se distinguent", () => {
@@ -81,6 +84,24 @@ test("périmètre : prouvé et probable ne s'écrivent pas pareil, et suivent le
   assert.match(evolution(p, "fr"), /\+0,8.% \(périmètre changé .*ce n'est pas une évolution de la fréquentation\)/);
 });
 
+test("même total : le musée cité est nommé, ou donné par sa référence si son nom manque", () => {
+  const p = change(pair(), "a", 2022, { notes: ["identical_total"], identical_total_with: ["5618102"] }), y = p.a.years.find((e) => e.year === 2022)!;
+  const others = [{ ref: "5618102", name: "musée de la Compagnie des Indes", city: "Port-Louis" }];
+  assert.deepEqual(yearNotes(y, "fr", "", others), ["Même total que Musée de la Compagnie des Indes (Port-Louis)."]);
+  assert.deepEqual(yearNotes(y, "en"), ["Same total as 5618102."]);
+  p.others = others;
+  assert.deepEqual(pairNotes(p, "fr").museums[0]!.notes.map(plain), ["2022 : même total que Musée de la Compagnie des Indes (Port-Louis)."]);
+});
+
+test("champs que l'API peut laisser vides : rien d'inventé à la place", () => {
+  assert.equal(TEXT.fr.credit(longDate(null, "fr")), "Ministère de la Culture, Licence Ouverte.");
+  const m = meta();
+  Object.assign(m.findings, { since_2019: null, size: null, free_share: [] });
+  m.files.workbook!.published_at = null;
+  for (const lang of ["fr", "en"] as const) assert.doesNotMatch(method(m, lang), /1970|undefined|\bnull\b|NaN/);
+  assert.equal(perimeter({ level: "proven", change: "split", role: "linked", with: [{ ref: "0000000", name: null, city: null }] }, "en"), "Its admissions are counted separately again from: 0000000.");
+});
+
 test("C14 : mots à ne pas écrire", () => {
   const all = [TEXT.fr, TEXT.en].flatMap((t) => Object.values(t).flatMap((v) => typeof v === "string" ? [v] : typeof v === "function" ? [String(v)] : Object.values(v as object)));
   const pages = [...all, method(meta(), "fr"), method(meta(), "en")].join("\n");
@@ -93,7 +114,7 @@ test("C14 : mots à ne pas écrire", () => {
 
 test("méthode : le calcul fait à la main disparaît si le fichier avance", () => {
   const m = meta();
-  m.findings.since_2019.to = 2025;
+  m.findings.since_2019!.to = 2025;
   assert.doesNotMatch(method(m, "fr"), /entre 4 et 5/);
   assert.doesNotMatch(method(m, "en"), /between 4 and 5/);
 });

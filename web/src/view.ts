@@ -1,6 +1,6 @@
 /** Le face-à-face en HTML. Le build et le navigateur écrivent la même chose. */
-import { type Card, type Compare, type Lang, longest, type Museum, nameAt, type Side, type Year, yearOf } from "./data.ts";
-import { capital, count, fileName, label, type Notes, share, TEXT, yearNotes } from "./text.ts";
+import { type Card, type Compare, type Lang, longest, type Museum, nameAt, type Neighbour, type Side, type Year, yearOf } from "./data.ts";
+import { capital, count, evolution, fileName, freeCount, freeShare, label, type Notes, pairNotes, sentence, share, split, TEXT, yearNotes } from "./text.ts";
 
 export const escape = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -18,7 +18,7 @@ export function bar(y: Year, side: Side, max: number): string {
 }
 const spoken = (y: Year, lang: Lang) => {
   const t = TEXT[lang];
-  return y.total === null ? (y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]) : `${t.entries(count(y.total, lang))}, ${t.freeShare(share(y, lang))}`;
+  return y.total === null ? (y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]) : `${t.entries(count(y.total, lang))}, ${freeShare(y, lang)}`;
 };
 
 export function cartel(museum: Museum, year: number, lang: Lang): string {
@@ -34,18 +34,18 @@ export function rows(pair: Compare, chosen: number, lang: Lang): string {
   const max = longest(pair);
   return pair.a.years.map(({ year }) => {
     const [a, b] = [yearOf(pair.a, year), yearOf(pair.b, year)];
-    const figures = (y: Year) => `<span class="figures">${y.total === null ? `<span class="none">${TEXT[lang].empty}</span>` : `<b>${count(y.total, lang)}</b> <span>${share(y, lang)}</span>`}</span>`;
+    const figures = (y: Year) => `<span class="figures">${y.total === null ? `<span class="none">${TEXT[lang].empty}</span>` : `<b>${count(y.total, lang)}</b> <span${y.free === 0 ? ' class="nil"' : ""}>${share(y, lang)}</span>`}</span>`;
     const mark = (y: Year) => (y.state === "usable" && y.notes.length ? "*" : "");
     return `<label class="row"><input type="radio" name="annee" value="${year}"${year === chosen ? " checked" : ""} aria-label="${escape(`${year}. ${label(pair, "a", year)} : ${spoken(a, lang)}. ${label(pair, "b", year)} : ${spoken(b, lang)}`)}">`
       + `<span class="half a">${figures(a)}${bar(a, "a", max)}</span><span class="year">${year}<i>${mark(a) || mark(b)}</i></span><span class="half b">${bar(b, "b", max)}${figures(b)}</span></label>`;
   }).join("");
 }
 
-export function reading(museum: Museum, year: number, lang: Lang): string {
+export function reading(museum: Museum, year: number, lang: Lang, others: Neighbour[] = []): string {
   const t = TEXT[lang], y = yearOf(museum, year);
-  const notes = yearNotes(y, lang, nameAt(museum, year).name);
+  const notes = yearNotes(y, lang, nameAt(museum, year).name, others);
   return `<p class="when">${year}</p>` + (y.total === null ? `<p class="total none">${y.state === "no_data" ? t.empty : ""}</p>`
-    : `<p class="total">${count(y.total, lang)}</p><p>${lang === "fr" ? "entrées déclarées" : "reported admissions"}</p><p><strong>${t.freeShare(share(y, lang))}</strong></p><p>${t.split(count(y.free!, lang), count(y.paid!, lang))}</p>`)
+    : `<p class="total">${count(y.total, lang)}</p><p>${lang === "fr" ? "entrées déclarées" : "reported admissions"}</p><p><strong>${capital(freeShare(y, lang))}</strong></p><p>${split(y, lang)}</p>`)
     + (notes.length ? `<ul class="notes">${notes.map((n) => `<li>${escape(n)}</li>`).join("")}</ul>` : "");
 }
 
@@ -55,7 +55,7 @@ export function table(pair: Compare, lang: Lang): string {
   const last = pair.a.years.at(-1)!.year;
   const names = (["a", "b"] as const).map((side) => label(pair, side, last));
   const cells = (y: Year) => y.total === null ? `<td colspan="4">${y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]}</td>`
-    : `<td>${count(y.total, lang)}</td><td>${count(y.free!, lang)}</td><td>${count(y.paid!, lang)}</td><td>${share(y, lang)}</td>`;
+    : `<td>${count(y.total, lang)}</td><td>${freeCount(y, lang)}</td><td>${count(y.paid!, lang)}</td><td>${share(y, lang)}</td>`;
   return `<thead><tr><th rowspan="2" scope="col">${t.year}</th>${names.map((name) => `<th colspan="4" scope="colgroup">${escape(name)}</th>`).join("")}</tr><tr>${names.map(() => t.columns.map((c) => `<th scope="col">${c}</th>`).join("")).join("")}</tr></thead>`
     + `<tbody>${pair.a.years.map((y) => `<tr><th scope="row">${y.year}</th>${cells(y)}${cells(yearOf(pair.b, y.year))}</tr>`).join("")}</tbody>`;
 }
@@ -87,4 +87,20 @@ export function similar(m: Similar["museums"][number], lang: Lang): string {
 /** Les réserves, regroupées par musée : le nom une fois, puis ce qu'il faut en savoir. */
 export function remarks({ both, museums }: Notes): string {
   return museums.map((m) => `<li><strong>${tied(m.name)}</strong><ul>${m.notes.map((n) => `<li>${tied(n)}</li>`).join("")}</ul></li>`).join("") + both.map((n) => `<li>${tied(n)}</li>`).join("");
+}
+
+/** Tout ce qui change avec la paire ou l'année, par identifiant. Écrit d'un coup : une erreur ici laisse la page comme elle était. */
+export function page(pair: Compare, year: number, lang: Lang): Record<string, string> {
+  const t = TEXT[lang];
+  return {
+    phrase: tied(sentence(pair, year, lang)),
+    "cartel-a": cartel(pair.a, year, lang),
+    "cartel-b": cartel(pair.b, year, lang),
+    "lecture-a": reading(pair.a, year, lang, pair.others),
+    "lecture-b": reading(pair.b, year, lang, pair.others),
+    couverture: `<strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${tied(evolution(pair, lang))}`,
+    echelle: escape(`${t.scale(count(longest(pair), lang))} ${t.disrupted}`),
+    reserves: remarks(pairNotes(pair, lang)),
+    valeurs: table(pair, lang),
+  };
 }
