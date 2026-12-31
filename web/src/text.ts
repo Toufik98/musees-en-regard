@@ -1,5 +1,5 @@
 /** Textes de l'interface. On parle d'entrées déclarées, jamais de personnes ; un vide n'a pas d'explication. */
-import type { Compare, Lang, Museum, Neighbour, Perimeter, Side, Year } from "./data.ts";
+import type { Change, Compare, Lang, Museum, Neighbour, Perimeter, Side, Year } from "./data.ts";
 import { nameAt, yearOf } from "./data.ts";
 
 const LOCALE = { fr: "fr-FR", en: "en-GB" } as const;
@@ -27,7 +27,7 @@ const FR = {
   inconsistent: "Total incohérent avec le détail, non affiché",
   duplicate: "Deux déclarations pour cette année, non affichées",
   unit: "Des entrées, pas des visiteurs différents.",
-  noEffect: "Ces chiffres ne montrent pas d'effet de la gratuité sur la fréquentation.",
+  noEffect: "Ces chiffres ne permettent pas de mesurer un effet de la gratuité sur la fréquentation.",
   freeZero: "Aucune entrée gratuite déclarée\u00a0: nulle ou non mesurée",
   shareBreak: "La part gratuite change de plus de 50 points par rapport à l'année précédente disponible. Le fichier n'en donne pas la raison.",
   noShared: "Aucune année commune. Choisissez un autre musée.",
@@ -78,6 +78,7 @@ const FR = {
   sample: "Extrait figé des fichiers, pour essai.",
   revised: "Données révisées depuis la création de ce lien.",
   broken: "Ce lien est incomplet\u00a0: voici la paire de départ.",
+  same: "Ce lien donne deux fois le même musée. Il en faut deux différents\u00a0: voici la paire de départ.",
   copied: "Lien copié.",
   copyByHand: "Copie refusée par le navigateur. Voici le lien :",
   posterFailed: "L'image n'a pas pu être créée. Le fichier SVG et l'impression restent possibles.",
@@ -93,7 +94,7 @@ const EN: typeof FR = {
   inconsistent: "Total does not match its breakdown, not shown",
   duplicate: "Two entries for this year, not shown",
   unit: "Admissions, not individual visitors.",
-  noEffect: "These figures do not show any effect of free entry on attendance.",
+  noEffect: "These figures cannot be used to measure an effect of free entry on attendance.",
   freeZero: "No free admissions reported: none or not measured",
   shareBreak: "The free share changes by more than 50 points from the previous available year. The file does not give the reason.",
   noShared: "No shared year. Choose another museum.",
@@ -144,6 +145,7 @@ const EN: typeof FR = {
   sample: "Frozen extract of the files, for testing.",
   revised: "Data revised since this link was created.",
   broken: "This link is incomplete, so here is the starting pair.",
+  same: "This link gives the same museum twice. Two different museums are needed, so here is the starting pair.",
   copied: "Link copied.",
   copyByHand: "The browser refused to copy. Here is the link:",
   posterFailed: "The image could not be created. The SVG file and printing are still available.",
@@ -263,12 +265,33 @@ export function pairNotes(pair: Compare, lang: Lang): Notes {
   return { both, museums: museums.filter((m) => m.notes.length) };
 }
 
-/** Évolution sur les années communes. Un périmètre changé retire son sens au pourcentage : le dire avec lui. */
-const changed = (change: { total_change_pct: number; perimeter_changed: boolean }, lang: Lang) => signed(change.total_change_pct, lang)
-  + (change.perimeter_changed ? (lang === "fr" ? " (périmètre changé ou probablement changé, ce n'est pas une évolution de la fréquentation)" : " (scope changed or probably changed, this is not a change in attendance)") : "");
-const span = (e: { from: number; to: number }, lang: Lang) => lang === "fr" ? `Entrées déclarées de ${e.from} à ${e.to}${NBSP}: ` : `Reported admissions from ${e.from} to ${e.to}: `;
+/** Entrées multipliées ou divisées par trois ou plus : un pourcentage ne dirait plus rien, les deux nombres si. */
+export const WIDE = 3;
+const wide = (c: Change) => c.total_to >= WIDE * c.total_from || WIDE * c.total_to <= c.total_from;
+type Span = NonNullable<Compare["evolution"]>;
+/** Un périmètre changé retire son sens à l'évolution : le dire avec elle. */
+const changed = (e: Span, side: Side, lang: Lang) => {
+  const c = e[side], fr = lang === "fr", at = fr ? `en${NBSP}` : `in${NBSP}`;
+  return (wide(c) ? `${TEXT[lang].entries(count(c.total_from, lang))} ${at}${e.from}, ${count(c.total_to, lang)} ${at}${e.to}` : signed(c.total_change_pct, lang))
+    + (c.perimeter_changed ? (fr ? " (périmètre changé ou probablement changé, ce n'est pas une évolution de la fréquentation)" : " (scope changed or probably changed, this is not a change in attendance)") : "");
+};
+/** Écart très fort : ce que dit le classeur entre ces deux années, sinon que le fichier n'explique rien. Le changement de périmètre est déjà dit. */
+const gap = (pair: Compare, side: Side, lang: Lang): string => {
+  const e = pair.evolution!, fr = lang === "fr";
+  if (!wide(e[side]) || e[side].perimeter_changed) return "";
+  const closed = pair[side].years.filter((y) => e.from <= y.year && y.year <= e.to && y.missing?.workbook === "closed").map((y) => y.year);
+  if (fr) return `Écart très fort entre ces deux années${closed.length ? `. Le classeur 2001-2016 porte le code F (fermé) en ${list(closed, lang)}.` : `${NBSP}; le fichier n'en donne pas la raison.`}`;
+  return `Very large difference between these two years${closed.length ? `. The 2001-2016 workbook has the code F (closed) in ${list(closed, lang)}.` : "; the file does not give the reason."}`;
+};
+const span = (e: Span, lang: Lang) => lang === "fr" ? `Entrées déclarées de ${e.from} à ${e.to}${NBSP}: ` : `Reported admissions from ${e.from} to ${e.to}: `;
+/** Évolution sur les années communes, pour les deux musées. */
 export function evolution(pair: Compare, lang: Lang): string {
   const e = pair.evolution;
-  return e ? `${span(e, lang)}${label(pair, "a", e.to)}, ${changed(e.a, lang)}${lang === "fr" ? NBSP : ""}; ${label(pair, "b", e.to)}, ${changed(e.b, lang)}.` : "";
+  if (!e) return "";
+  const nbsp = lang === "fr" ? NBSP : "", [a, b] = [gap(pair, "a", lang), gap(pair, "b", lang)];
+  // Le même écart des deux côtés se dit une fois, sans nom.
+  const gaps = a === b ? [a] : ([["a", a], ["b", b]] as const).map(([side, text]) => text && `${label(pair, side, e.to)}${nbsp}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`);
+  return [`${span(e, lang)}${label(pair, "a", e.to)}, ${changed(e, "a", lang)}${nbsp}; ${label(pair, "b", e.to)}, ${changed(e, "b", lang)}.`, ...gaps].filter(Boolean).join(" ");
 }
-export const evolutionOf = (pair: Compare, side: Side, lang: Lang): string => pair.evolution ? `${span(pair.evolution, lang)}${changed(pair.evolution[side], lang)}.` : "";
+export const evolutionOf = (pair: Compare, side: Side, lang: Lang): string =>
+  pair.evolution ? [`${span(pair.evolution, lang)}${changed(pair.evolution, side, lang)}.`, gap(pair, side, lang)].filter(Boolean).join(" ") : "";

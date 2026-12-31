@@ -15,7 +15,8 @@
 }
 *, ::before, ::after { box-sizing: border-box; }
 html { background: var(--wall); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; color: #fff; font: 400 1rem/1.5 "Work Sans", Arial, sans-serif; overflow-wrap: break-word; font-variant-numeric: tabular-nums lining-nums; }
+/* La page est le conteneur : ses seuils suivent la taille réelle du texte, même agrandi par le visiteur. */
+body { container: page / inline-size; margin: 0; color: #fff; font: 400 1rem/1.5 "Work Sans", Arial, sans-serif; overflow-wrap: break-word; font-variant-numeric: tabular-nums lining-nums; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 [hidden] { display: none !important; }
@@ -175,8 +176,8 @@ td[colspan] { color: var(--soft); }
 .text th, .text td { text-align: left; white-space: normal; }
 
 @media (scripting: none) { .link, #faire, #copier { display: none; } .row input { pointer-events: none; } }
-@media (min-width: 40rem) {
-  :root { --edge: 1.5rem; --axis: 5rem; --pad: 1.25rem; --thick: 1.75rem; }
+@container page (min-width: 40rem) {
+  body > * { --edge: 1.5rem; --axis: 5rem; --pad: 1.25rem; --thick: 1.75rem; }
   .top p:not(.home) { display: block; }
   .claim { font-size: 1.5rem; }
   .name { font-size: 2.4rem; }
@@ -198,8 +199,8 @@ td[colspan] { color: var(--soft); }
   .half.b .figures { text-align: right; }
   .none { color: var(--soft); }
 }
-@media (min-width: 64rem) {
-  :root { --thick: 2rem; }
+@container page (min-width: 64rem) {
+  body > * { --thick: 2rem; }
   .claim { font-size: 1.75rem; }
   .name { font-size: 3.1rem; }
   .name.medium { font-size: 2.6rem; }
@@ -216,6 +217,28 @@ td[colspan] { color: var(--soft); }
   dialog[open]:not(.wall) { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem; align-items: start; }
   .sheet img { width: auto; height: calc(100dvh - 5.5rem); margin-inline: auto; }
   .desk { padding-top: 0; position: sticky; top: 0; }
+}
+
+/* Texte très agrandi : une seule colonne, un musée après l'autre. Les nombres et les mots restent entiers. */
+@container page (max-width: 18rem) {
+  .top { flex-wrap: wrap; gap: 0 1rem; }
+  .duel::before { right: var(--edge); width: auto; }
+  .duel::after { display: none; }
+  .cartels, .readings, .row { grid-template-columns: minmax(0, 1fr); }
+  .cartels > .b, .readings > .b { grid-column: 1; }
+  .cartels > .a, .readings > .a { text-align: left; }
+  .name, .name.medium, .name.long { font-size: min(1.45rem, 8.5cqi); }
+  .row { padding-block: .3rem; }
+  .year, .row:has(:checked) .year { order: -1; padding-inline: var(--pad); text-align: left; background: none; color: var(--ink); }
+  .half.a, .half.b { flex-direction: column; padding-inline: var(--pad); }
+  .half.a .bar { transform: scaleX(-1); }
+  .figures, .half.a .figures { justify-content: flex-start; padding: 0; }
+  .a .link { align-self: flex-start; }
+  .tickets, .frames { grid-template-columns: minmax(0, 1fr); }
+  .side-a .frame, .side-a .ticket { text-align: left; }
+  .who, .where { font-size: min(1rem, 7cqi); }
+  .wall-top { position: static; grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .button { padding-inline: .6rem; }
 }
 
 /* Affiche ouverte : l'impression ne garde qu'elle, sur une page entière. */

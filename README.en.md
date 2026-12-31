@@ -5,7 +5,7 @@
 For two similar museums, how do admissions and the share of free admissions change over time?
 The site opens on a real case, lets you choose two museums from a wall of frames, and turns them into a poster to print.
 
-The figures are reported admissions, not individual visitors. They do not show any effect of free entry on attendance.
+The figures are reported admissions, not individual visitors. They cannot be used to measure an effect of free entry on attendance.
 
 ## Start
 

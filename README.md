@@ -5,7 +5,7 @@
 Pour deux musées comparables, comment évoluent les entrées et la part d'entrées gratuites ?
 Le site s'ouvre sur un cas réel, laisse choisir deux musées sur un mur de cadres, et en fait une affiche à imprimer.
 
-Les chiffres sont des entrées déclarées, pas des visiteurs différents. Ils ne montrent pas d'effet de la gratuité sur la fréquentation.
+Les chiffres sont des entrées déclarées, pas des visiteurs différents. Ils ne permettent pas de mesurer un effet de la gratuité sur la fréquentation.
 
 ## Démarrer
 

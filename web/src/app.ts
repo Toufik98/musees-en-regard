@@ -187,7 +187,7 @@ async function load(): Promise<void> {
   picked = false;
   document.querySelector(".duel")!.setAttribute("aria-busy", "true");
   try {
-    const [found, { next, said }] = await Promise.all([meta ?? get<Meta>("meta"), compare(a, b).then((next) => ({ next, said: link && !wanted ? t.broken : "" }), (error) => {
+    const [found, { next, said }] = await Promise.all([meta ?? get<Meta>("meta"), compare(a, b).then((next) => ({ next, said: wanted || !link ? "" : link === "broken" ? t.broken : t.same }), (error) => {
       if (error instanceof Refused && error.detail.code === "unknown_museum") return replace(a, b, error.detail.unknown ?? []);
       throw error;
     })]);

@@ -252,6 +252,23 @@ test("lien abîmé, musée inconnu, deux fois le même", async ({ page }) => {
   await expect(page.locator("#etat")).toContainText("voici la paire de départ");
   await open(page, link(BREST, BREST));
   await expect(page.locator("#cartel-a")).toContainText("Concarneau");
+  await expect(page.locator("#etat")).toContainText("Ce lien donne deux fois le même musée. Il en faut deux différents");
+  await expect(page.locator("#etat")).not.toContainText("incomplet");
+});
+
+test("évolution : deux nombres au-delà de trois fois, un pourcentage en dessous", async ({ page }) => {
+  await open(page, link("7510508", "7510307", 2022));
+  const said = page.locator("#couverture");
+  await expect(said).toContainText(/histoire naturelle, 372\s831 entrées en\s2019, 1\s655\s410 en\s2024 \(périmètre changé ou probablement changé/);
+  await expect(said).toContainText(/Carnavalet - histoire de Paris, 7\s870 entrées en\s2019, 874\s743 en\s2024\./);
+  await expect(said).toContainText(/Carnavalet - histoire de Paris\s: écart très fort entre ces deux années\s; le fichier n'en donne pas la raison\./);
+  await expect(page.locator("body")).not.toContainText(/11\s014/);
+  await page.locator("#faire").click();
+  await expect(page.locator("#affiche-texte")).toContainText(/7\s870 entrées en\s2019, 874\s743 en\s2024/);
+  expect((await (await page.request.get(await page.locator("#csv").getAttribute("href") ?? "")).text())).toContain("7870");
+  // À la baisse (Vannes), puis juste sous le seuil (Vitré, multiplié par 2,9), en anglais.
+  await open(page, `en/${link("5626002", "3536002")}`);
+  await expect(said).toContainText(/8,611 admissions in\s2019, 223 in\s2024; .*, \+188\.9%\. .*: very large difference between these two years; the file does not give the reason\./);
 });
 
 test("latence et erreur : la page reste lisible, puis Réessayer", async ({ page }) => {
@@ -391,6 +408,50 @@ test("langue : la paire suit ; adresse inconnue : 404 avec un retour", async ({ 
   expect((await page.goto("rien"))!.status()).toBe(404);
   await page.getByRole("link", { name: "Revenir au face-à-face" }).click();
   await expect(answer(page)).toContainText("Musée de la pêche");
+});
+
+for (const width of [320, 360, 768]) test(`texte à 200 % : rien ne déborde, aucun nombre ni nom coupé à ${width} px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
+  const check = async (where: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), where).toBeLessThanOrEqual(0);
+    expect(await page.locator("dialog[open]").evaluateAll((all) => all.map((d) => d.scrollWidth - d.clientWidth).filter((n) => n > 0)), where).toEqual([]);
+    // Un nombre, ou un mot d'un nom de musée ou de ville, tient sur une seule ligne et dans l'écran.
+    expect(await page.evaluate(() => {
+      const cut: string[] = [], walk = document.createTreeWalker(document.querySelector("dialog[open]") ?? document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        const box = node.parentElement!;
+        if (!box.checkVisibility() || box.closest(".scroll, script, .skip")) continue;
+        const name = box.closest(".name, .city, .who, .where");
+        for (const found of node.textContent!.matchAll(name ? /[^\s-]+/g : /\d[\d\u00a0.,]*\d/g)) {
+          const range = document.createRange();
+          range.setStart(node, found.index);
+          range.setEnd(node, found.index + found[0].length);
+          const rects = [...range.getClientRects()];
+          if (new Set(rects.map((r) => Math.round(r.top))).size > 1 || rects.some((r) => r.right > innerWidth + 1 || r.left < -1)) cut.push(found[0]);
+        }
+      }
+      return cut;
+    }), where).toEqual([]);
+  };
+  const enlarge = () => page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  for (const path of ["", link("7510508", DINAN, 2022), link("7510508", "3536002", 2024), "methode/"]) {
+    await page.goto(path || "./");
+    await page.waitForLoadState("networkidle");
+    await enlarge();
+    await check(path);
+  }
+  await open(page);
+  await enlarge();
+  await page.locator(".values summary").click();
+  await check("tableau");
+  await page.locator("#faire").click();
+  await expect.poll(() => page.locator("#affiche-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await check("affiche");
+  await page.locator("#fermer").click();
+  await page.locator("[data-change=b]").click();
+  await expect(page.locator("#cadres button")).toHaveCount(60);
+  await expect(page.locator("#comparables button")).toHaveCount(8);
+  await check("mur");
 });
 
 for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucune cible trop petite à ${width} px`, async ({ page }) => {

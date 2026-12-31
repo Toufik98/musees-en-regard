@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, withYear } from "../src/link.ts";
 import { method } from "../src/method.ts";
-import { count, evolution, longDate, pairNotes, perimeter, sentence, share, TEXT, yearNotes } from "../src/text.ts";
+import { count, evolution, evolutionOf, longDate, pairNotes, perimeter, sentence, share, TEXT, yearNotes } from "../src/text.ts";
 import { tied } from "../src/view.ts";
 import { change, EMPTY, meta, pair } from "./pair.ts";
 
@@ -100,6 +100,29 @@ test("champs que l'API peut laisser vides : rien d'inventé à la place", () => 
   m.files.workbook!.published_at = null;
   for (const lang of ["fr", "en"] as const) assert.doesNotMatch(method(m, lang), /1970|undefined|\bnull\b|NaN/);
   assert.equal(perimeter({ level: "proven", change: "split", role: "linked", with: [{ ref: "0000000", name: null, city: null }] }, "en"), "Its admissions are counted separately again from: 0000000.");
+});
+
+test("écart de trois fois ou plus : les deux nombres, une phrase neutre ou le code du classeur", () => {
+  const p = pair();
+  Object.assign(p.evolution!.a, { total_from: 7870, total_to: 874743, total_change_pct: 11014.9 });
+  assert.equal(plain(evolution(p, "fr")), "Entrées déclarées de 2019 à 2024 : Musée de la pêche, 7 870 entrées en 2019, 874 743 en 2024 ; Musée de préhistoire Miln-le-Rouzic, −4,8 %. Musée de la pêche : écart très fort entre ces deux années ; le fichier n'en donne pas la raison.");
+  assert.equal(plain(evolutionOf(p, "a", "en")), "Reported admissions from 2019 to 2024: 7,870 admissions in 2019, 874,743 in 2024. Very large difference between these two years; the file does not give the reason.");
+  Object.assign(p.evolution!.b, { total_from: 300, total_to: 100, total_change_pct: -66.7 });
+  assert.match(plain(evolution(p, "fr")), /300 entrées en 2019, 100 en 2024\. Écart très fort entre ces deux années ; le fichier n'en donne pas la raison\.$/);
+  // Juste sous le seuil : le pourcentage reste.
+  for (const [from, to, pct] of [[1000, 2999, 199.9], [2999, 1000, -66.7]] as const) {
+    Object.assign(p.evolution!.b, { total_from: from, total_to: to, total_change_pct: pct });
+    assert.doesNotMatch(evolutionOf(p, "b", "fr"), /Écart|entrées en/);
+  }
+  // Le code n'est cité qu'entre les deux années comparées.
+  change(p, "a", 2016, { ...EMPTY, missing: { reason: "published_zero", workbook: "closed" } });
+  assert.match(evolutionOf(p, "a", "fr"), /le fichier n'en donne pas la raison/);
+  p.evolution!.from = 2014;
+  assert.match(plain(evolutionOf(p, "a", "fr")), /Écart très fort entre ces deux années\. Le classeur 2001-2016 porte le code F \(fermé\) en 2016\.$/);
+  // Un périmètre changé est déjà une réserve plus précise.
+  p.evolution!.a.perimeter_changed = true;
+  assert.match(evolutionOf(p, "a", "fr"), /périmètre changé/);
+  assert.doesNotMatch(evolutionOf(p, "a", "fr"), /Écart/);
 });
 
 test("C14 : mots à ne pas écrire", () => {

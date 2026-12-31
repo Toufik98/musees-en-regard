@@ -31,7 +31,7 @@ export interface Museum {
   usable_years: number;
   years: Year[];
 }
-interface Change { total_from: number; total_to: number; total_change_pct: number; free_share_from_pct: number; free_share_to_pct: number; free_share_change_pts: number; perimeter_changed: boolean }
+export interface Change { total_from: number; total_to: number; total_change_pct: number; free_share_from_pct: number; free_share_to_pct: number; free_share_change_pts: number; perimeter_changed: boolean }
 export interface Compare {
   a: Museum;
   b: Museum;
