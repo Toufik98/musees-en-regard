@@ -43,7 +43,7 @@ class Place(Model):
 class Missing(Model):
     """Pourquoi l'année est vide dans le fichier, et ce qu'en dit le classeur 2001-2016."""
     reason: Annotated[Literal["published_zero", "empty", "no_row"], Field(
-        description="Total publié à 0, ligne sans total, ou aucune ligne. Un 0 n'est pas une fréquentation nulle")]
+        description="Total publié à 0, ligne sans total, ou aucune ligne. Un 0 ne veut pas forcément dire « aucune entrée »")]
     workbook: Annotated[Literal["closed", "not_communicated", "label_withdrawn", "not_applicable", "zero", "number", "other"] | None, Field(
         description="Code du classeur, de 2014 à 2016 seulement. number : le classeur donne un nombre que le fichier n'a pas")]
     workbook_total: Annotated[int | None, Field(

@@ -1,35 +1,40 @@
 /** Des noms entiers dans leur cadre, sans attendre la police : la largeur est estimée lettre par lettre, la même au build et dans le navigateur. */
 import { escape } from "./view.ts";
 
-/** Largeurs de Bodoni Moda 600, en centièmes de corps. Work Sans 600 est au plus 12 % plus large. */
+/** Par lettre, en centièmes de corps gras, la plus grande largeur entre Bodoni Moda, Georgia (iPhone) et Noto Serif (Android) :
+ * à la première visite, une police qui tarde laisse la place à celle du téléphone, plus large de 5 à 10 %. */
 const WIDTHS: [number, string][] = [
-  [24, "',.:’"],
-  [32, "ij°îï"],
-  [34, "l"],
-  [36, "()-t"],
-  [40, "IfÎÏ"],
-  [44, "\"s"],
-  [48, "1rz"],
-  [50, "J"],
-  [52, "/57ceçèéêë"],
-  [54, "–"],
-  [56, "3aovàâäôö"],
-  [58, "28xy"],
-  [60, "69FLSZhnuùûü"],
-  [62, "4EbdgkpqÈÉÊË"],
-  [64, "0"],
-  [66, "P"],
-  [68, "BT"],
-  [70, "CÇ"],
-  [72, "UÛ"],
-  [74, "DKRY"],
-  [76, "GNOQÔ"],
-  [78, "AHVXÀÂ"],
-  [80, "w"],
-  [84, "&æ"],
-  [88, "Mmœ"],
-  [98, "Œ"],
-  [106, "W"],
+  [28, "'’"],
+  [32, ",."],
+  [34, "j"],
+  [36, ":ilîï"],
+  [38, "-"],
+  [40, "ft"],
+  [42, "°"],
+  [44, "()IÎÏ"],
+  [52, "\"/crszç"],
+  [56, "17eèéêë"],
+  [58, "y"],
+  [60, "5Javàâä"],
+  [62, "23g"],
+  [64, "469Sbkoqxôö"],
+  [66, "dp"],
+  [68, "8FLTZhnuùûü"],
+  [70, "0P–"],
+  [72, "CEÇÈÉÊË"],
+  [74, "Y"],
+  [76, "B"],
+  [78, "AVÀÂ"],
+  [80, "GRX"],
+  [82, "KOQÔ"],
+  [84, "&DNUÛ"],
+  [86, "w"],
+  [88, "æ"],
+  [92, "H"],
+  [94, "œ"],
+  [102, "Mm"],
+  [110, "Œ"],
+  [112, "W"],
 ];
 const LETTERS = new Map(WIDTHS.flatMap(([width, letters]) => [...letters].map((letter) => [letter, width / 100] as const)));
 export const wide = (text: string): number => [...text].reduce((sum, letter) => sum + (LETTERS.get(letter) ?? 0.65), 0);
@@ -51,11 +56,11 @@ export function whole(text: string, limit: number): string {
     const bound = word.includes("-");
     if (wide(word) <= limit) return bound ? `<span class="tied">${escape(word)}</span>` : escape(word);
     const cut = escape(word.split(/(?<=-)/).map((part) => wide(part) <= limit ? part : hyphenate(part)).join(""));
-    return bound && wide(word) <= 7.1 ? `<span class="tied-wide">${cut}</span>` : cut;
+    return bound && wide(word) <= 7.75 ? `<span class="tied-wide">${cut}</span>` : cut;
   }).join("");
 }
 /** Largeur du mot le plus large, en quarts de corps, avec 4 % de marge : la feuille de style en tire la taille du nom. */
 export function step(name: string): number {
   const words = name.split(/\s+/).flatMap((word) => word.length > 14 ? word.split(/(?<=-)/) : [word]);
-  return Math.min(35, Math.ceil(Math.max(...words.map(wide)) * 4.16));
+  return Math.min(39, Math.ceil(Math.max(...words.map(wide)) * 4.16));
 }

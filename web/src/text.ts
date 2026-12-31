@@ -86,7 +86,8 @@ const FR = {
   same: "Ce lien donne deux fois le même musée. Il en faut deux différents\u00a0: voici la paire de départ.",
   copied: "Lien copié.",
   copyByHand: "Copie refusée par le navigateur. Voici le lien :",
-  posterFailed: "L'image n'a pas pu être créée. Le fichier SVG et l'impression restent possibles.",
+  posterFailed: "L'affiche n'a pas pu être créée. Vérifiez la connexion, puis réessayez.",
+  pngFailed: "L'image PNG n'a pas pu être créée. Le fichier SVG et l'impression restent possibles.",
 };
 const EN: typeof FR = {
   title: "Museums face to face",
@@ -158,7 +159,8 @@ const EN: typeof FR = {
   same: "This link gives the same museum twice. Two different museums are needed, so here is the starting pair.",
   copied: "Link copied.",
   copyByHand: "The browser refused to copy. Here is the link:",
-  posterFailed: "The image could not be created. The SVG file and printing are still available.",
+  posterFailed: "The poster could not be created. Check your connection, then retry.",
+  pngFailed: "The PNG image could not be created. The SVG file and printing are still available.",
 };
 export const TEXT = { fr: FR, en: EN };
 

@@ -1,6 +1,6 @@
 /** Le web et l'API disent la même chose : types déclarés, puis textes écrits pour chacun des musées. */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Compare, Lang } from "../src/data.ts";
@@ -37,15 +37,23 @@ test("les types du web acceptent tout ce que le schéma de l'API permet", async 
   expect(said).toBe("");
 });
 
-test("aucun nom de musée coupé sans trait d'union à 320 et 360 px, dans les deux langues, ni dans les cadres, ni dans la liste", async ({ page }) => {
+// Une police qui tarde laisse la place à celle du téléphone. Gelasio a les largeurs de Georgia, celle de l'iPhone, plus large que Bodoni.
+for (const [font, file, paths] of [["Bodoni Moda", null, ["", "en/"]], ["une police large comme Georgia", "gelasio-latin-700-normal.woff2", [""]]] as const) test(`aucun nom de musée coupé sans trait d'union à 320, 360 et 390 px avec ${font}, ni dans les cadres, ni dans la liste`, async ({ page }) => {
   test.setTimeout(180_000);
-  for (const path of ["", "en/"]) {
+  // La page attend ici sa police : la mesure ne dépend pas de la vitesse de la machine.
+  await page.route("**/style.css", async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll("font-display: optional", "font-display: block") });
+  });
+  if (file) await page.route("**/bodoni-moda-*.woff2", (route) => route.fulfill({ body: readFileSync(join(import.meta.dirname, "polices", file)), contentType: "font/woff2" }));
+  for (const path of paths) {
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(path);
     await expect(page).toHaveURL(/snap=/);
     await page.locator("[data-change=b]").click();
     await expect(page.locator("#cadres button")).toHaveCount(60);
-    for (const width of [320, 360]) {
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const found = await page.evaluate(async (lang) => {
         const root = new URL(document.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!.href.replace(/style\.css.*/, ""));

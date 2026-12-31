@@ -35,7 +35,7 @@ test("C1, C2 : état initial sur téléphone", async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     for (const place of ["#cartel-b h2", "#phrase", "#couverture"]) {
       const compound = page.locator(`${place} :is(.tied, .tied-wide)`);
-      await expect(compound).toHaveText("Miln-le-Rouzic");
+      await expect(compound).toHaveText(/^Miln-le-Rouzic,?$/);
       expect(await compound.evaluate((e) => e.getClientRects().length), `${place} à ${width} px`).toBe(width === 320 && place === "#cartel-b h2" ? 2 : 1);
     }
   }
@@ -444,7 +444,7 @@ for (const width of [320, 360, 768]) test(`texte à 200 % : rien ne déborde, au
       for (let node = walk.nextNode(); node; node = walk.nextNode()) {
         const box = node.parentElement!;
         if (!box.checkVisibility() || box.closest(".scroll, script, .skip")) continue;
-        const name = box.closest(".name, .city, .who, .where");
+        const name = box.closest(".name, .city, .who, .where, .claim");
         for (const found of node.textContent!.matchAll(name ? /[^\s\u00ad-]+/g : /\d[\d\u00a0.,]*\d/g)) {
           const range = document.createRange();
           // Lettre par lettre : le trait d'union d'une césure compte sinon avec la syllabe qui le suit.
@@ -460,7 +460,7 @@ for (const width of [320, 360, 768]) test(`texte à 200 % : rien ne déborde, au
     }), where).toEqual([]);
   };
   const enlarge = () => page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  for (const path of ["", link("7510508", DINAN, 2022), link("7510508", "3536002", 2024), "methode/"]) {
+  for (const path of ["", link("7510508", DINAN, 2022), link("7510508", "3536002", 2024), link("1305507", CONCARNEAU, 2024), "methode/"]) {
     await page.goto(path || "./");
     await page.waitForLoadState("networkidle");
     await enlarge();
@@ -478,6 +478,23 @@ for (const width of [320, 360, 768]) test(`texte à 200 % : rien ne déborde, au
   await expect(page.locator("#cadres button")).toHaveCount(60);
   await expect(page.locator("#comparables button")).toHaveCount(8);
   await check("mur");
+});
+
+test("affiche sans ses polices : rien à enregistrer ni à imprimer, puis Réessayer", async ({ page }) => {
+  await open(page);
+  await page.route("**/*.woff2", (route) => route.abort());
+  await page.locator("#faire").click();
+  await expect(page.locator("#affiche-etat")).toHaveText("L'affiche n'a pas pu être créée. Vérifiez la connexion, puis réessayez.");
+  await expect(page.locator("#affiche button:visible, #affiche .button:visible")).toHaveText(["Réessayer", "Fermer"]);
+  await expect(page.locator("#affiche-feuille")).toBeHidden();
+  await expect(page.locator("body")).not.toHaveClass(/printing/);
+  await page.unroute("**/*.woff2");
+  await page.locator("#affiche-reessayer").click();
+  await expect.poll(() => page.locator("#affiche-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("#affiche-etat")).toHaveText("");
+  await expect(page.locator("#affiche button:visible, #affiche .button:visible")).toHaveText(["Image PNG", "Fichier SVG", "Imprimer", "Fermer"]);
+  await expect(page.locator("#fermer")).toBeFocused();
+  await expect(page.locator("body")).toHaveClass(/printing/);
 });
 
 for (const path of ["./", link("7510508", "3536002", 2024)]) test(`police lente : la page garde celle du système, et rien ne bouge quand la police arrive (${path})`, async ({ page }) => {

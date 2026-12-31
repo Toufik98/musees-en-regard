@@ -27,7 +27,7 @@ export function cartel(museum: Museum, year: number, lang: Lang): string {
   const file = fileName(museum, year, lang);
   const letters = Math.max(...name.split(" ").map((word) => word.length)), widest = step(capital(name));
   const long = name.length > 44 || letters > 13 ? " long" : name.length > 26 || letters > 11 ? " medium" : "";
-  return `<h2 class="name${long}${widest > 16 ? ` w${widest}` : ""}" lang="fr">${whole(capital(name), 6.35)}</h2><p class="city" lang="fr">${whole(museum.city, 5.8)}${museum.show_ref ? ` <span class="ref">${museum.ref}</span>` : ""}</p>`
+  return `<h2 class="name${long}${widest > 16 ? ` w${widest}` : ""}" lang="fr">${whole(capital(name), 6.5)}</h2><p class="city" lang="fr">${whole(museum.city, 6)}${museum.show_ref ? ` <span class="ref">${museum.ref}</span>` : ""}</p>`
     + (file ? `<p class="file">${whole(file, 6.5)}</p>` : "") + `<p class="domains">${escape(museum.domains.join(", "))}</p>`;
 }
 
@@ -94,7 +94,7 @@ export function remarks({ both, museums }: Notes): string {
 export function page(pair: Compare, year: number, lang: Lang): Record<string, string> {
   const t = TEXT[lang];
   return {
-    phrase: tied(sentence(pair, year, lang)),
+    phrase: whole(sentence(pair, year, lang), 8),
     "cartel-a": cartel(pair.a, year, lang),
     "cartel-b": cartel(pair.b, year, lang),
     "lecture-a": reading(pair.a, year, lang, pair.others),
