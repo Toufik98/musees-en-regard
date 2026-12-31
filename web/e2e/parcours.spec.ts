@@ -488,6 +488,13 @@ test("affiche sans ses polices : rien à enregistrer ni à imprimer, puis Réess
   await expect(page.locator("#affiche button:visible, #affiche .button:visible")).toHaveText(["Réessayer", "Fermer"]);
   await expect(page.locator("#affiche-feuille")).toBeHidden();
   await expect(page.locator("body")).not.toHaveClass(/printing/);
+  // Le clavier arrive sur « Réessayer », et y revient après un second échec.
+  await expect(page.locator("#affiche-reessayer")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#affiche-etat")).toHaveText("L'affiche n'a pas pu être créée. Vérifiez la connexion, puis réessayez.");
+  await expect(page.locator("#affiche-reessayer")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#fermer")).toBeFocused();
   await page.unroute("**/*.woff2");
   await page.locator("#affiche-reessayer").click();
   await expect.poll(() => page.locator("#affiche-image").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
@@ -495,6 +502,25 @@ test("affiche sans ses polices : rien à enregistrer ni à imprimer, puis Réess
   await expect(page.locator("#affiche button:visible, #affiche .button:visible")).toHaveText(["Image PNG", "Fichier SVG", "Imprimer", "Fermer"]);
   await expect(page.locator("#fermer")).toBeFocused();
   await expect(page.locator("body")).toHaveClass(/printing/);
+});
+
+test("affiche fermée avant son échec : le focus reste sur la page", async ({ page }) => {
+  await open(page);
+  let fail = () => {};
+  const asked = new Promise<void>((seen) => page.route("**/bodoni-moda-*.woff2", async (route) => {
+    const held = new Promise<void>((done) => { fail = done; });
+    seen();
+    await held;
+    await route.abort();
+  }));
+  await page.locator("#faire").click();
+  await asked;
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#faire")).toBeFocused();
+  fail();
+  await expect(page.locator("#affiche-etat")).toHaveText(/pas pu être créée/);
+  await expect(page.locator("#faire")).toBeFocused();
+  await expect(page.locator("#affiche")).toBeHidden();
 });
 
 for (const path of ["./", link("7510508", "3536002", 2024)]) test(`police lente : la page garde celle du système, et rien ne bouge quand la police arrive (${path})`, async ({ page }) => {
