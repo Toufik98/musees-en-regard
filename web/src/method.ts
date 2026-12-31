@@ -39,7 +39,7 @@ ${items([
     "<strong>Total incohérent.</strong> Gratuit et payant ne font pas le total. L'année n'est pas affichée, et rien n'est corrigé.",
     "<strong>Deux déclarations.</strong> Deux lignes différentes ou répétées la même année. Aucune n'est choisie.",
     "<strong>Aucune entrée gratuite déclarée.</strong> Elle peut être nulle ou non mesurée.",
-    `<strong>Part gratuite qui change de plus de ${meta.rules.share_break_pts} points</strong> par rapport à l'année précédente disponible : elle est affichée telle quelle, avec un avertissement. Le fichier n'en donne pas la raison.`,
+    `<strong>Part gratuite qui change de plus de ${meta.rules.share_break_pts} points</strong> par rapport à l'année précédente disponible : elle est affichée telle quelle, avec un avertissement. Ces chiffres ne disent pas pourquoi.`,
     `<strong>${meta.rules.disrupted_years.join(" et ")}</strong> sont marquées par les fermetures sanitaires.`,
   ])}
 <h2>Comment deux musées sont comparés</h2>
@@ -91,7 +91,7 @@ ${items([
     "<strong>Total mismatch.</strong> Free and paid do not add up to the total. The year is not shown, and nothing is corrected.",
     "<strong>Two entries.</strong> Two rows for the same year, different or repeated. Neither is chosen.",
     "<strong>No free admissions reported.</strong> There may be none, or they may not be measured.",
-    `<strong>A free share that changes by more than ${meta.rules.share_break_pts} points</strong> from the previous available year is shown as it is, with a warning. The file does not give the reason.`,
+    `<strong>A free share that changes by more than ${meta.rules.share_break_pts} points</strong> from the previous available year is shown as it is, with a warning. These figures do not say why.`,
     `<strong>${meta.rules.disrupted_years.join(" and ")}</strong> are affected by pandemic closures.`,
   ])}
 <h2>How two museums are compared</h2>

@@ -31,7 +31,7 @@ const FR = {
   unit: "Des entrées, pas des visiteurs différents.",
   noEffect: "Ces chiffres ne permettent pas de mesurer un effet de la gratuité sur la fréquentation.",
   freeZero: "Aucune entrée gratuite déclarée\u00a0: nulle ou non mesurée",
-  shareBreak: "La part gratuite change de plus de 50 points par rapport à l'année précédente disponible. Le fichier n'en donne pas la raison.",
+  shareBreak: "La part gratuite change de plus de 50 points par rapport à l'année précédente disponible. Ces chiffres ne disent pas pourquoi.",
   noShared: "Aucune année commune. Choisissez un autre musée.",
   disrupted: "2020 et 2021\u00a0: années marquées par les fermetures sanitaires.",
   credit: (date: string) => `Ministère de la Culture, Licence Ouverte.${date && ` Fichier du ${date}.`}`,
@@ -101,7 +101,7 @@ const EN: typeof FR = {
   unit: "Admissions, not individual visitors.",
   noEffect: "These figures cannot be used to measure an effect of free entry on attendance.",
   freeZero: "No free admissions reported: none or not measured",
-  shareBreak: "The free share changes by more than 50 points from the previous available year. The file does not give the reason.",
+  shareBreak: "The free share changes by more than 50 points from the previous available year. These figures do not say why.",
   noShared: "No shared year. Choose another museum.",
   disrupted: "2020 and 2021: years affected by pandemic closures.",
   credit: (date) => `French Ministry of Culture, Open Licence.${date && ` File dated ${date}.`}`,
@@ -258,7 +258,7 @@ export function pairNotes(pair: Compare, lang: Lang): Notes {
     say(at((y) => y.state === "inconsistent"), `${t.inconsistent.toLowerCase()}.`);
     say(at((y) => y.state === "duplicate"), fr ? "deux déclarations la même année, non affichées." : "two entries for the same year, not shown.");
     say(at((y) => y.notes.includes("free_zero")), fr ? "aucune entrée gratuite déclarée, nulle ou non mesurée." : "no free admissions reported, none or not measured.");
-    say(at((y) => y.notes.includes("share_break")), fr ? "part gratuite à plus de 50 points de l'année précédente disponible. Le fichier n'en donne pas la raison." : "free share more than 50 points from the previous available year. The file does not give the reason.");
+    say(at((y) => y.notes.includes("share_break")), fr ? "part gratuite à plus de 50 points de l'année précédente disponible. Ces chiffres ne disent pas pourquoi." : "free share more than 50 points from the previous available year. These figures do not say why.");
     for (const n of museum.names.filter((n) => n.name !== nameAt(museum, last).name)) notes.push(fr ? `De ${n.from} à ${n.to}, la ligne désigne${colon}${capital(n.name)}.` : `From ${n.from} to ${n.to}, the row is: ${capital(n.name)}.`);
     const named = fileName(museum, last, lang);
     if (named) notes.push(`${capital(named)}.`);
