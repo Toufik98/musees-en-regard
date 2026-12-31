@@ -3,12 +3,40 @@ import type { Compare, Lang, Meta } from "./src/data.ts";
 import { longDate, TEXT } from "./src/text.ts";
 import { method } from "./src/method.ts";
 import * as view from "./src/view.ts";
+import { type App, share, sitemap as write } from "./share.ts";
 
 export const BASE = "/projects/musees-en-regard/";
 const SITE = "https://tferhat.com";
 const PATHS = { home: { fr: "", en: "en/" }, method: { fr: "methode/", en: "en/method/" }, missing: { fr: "", en: "en/" } } as const;
 export interface Source { pair: Compare; meta: Meta }
 export const YEAR = 2024;
+const ministry = { producer: { fr: "Ministère de la Culture", en: "French Ministry of Culture" } };
+const license = { fr: "Licence Ouverte", en: "Open Licence" };
+const APP: App = {
+  root: SITE + BASE,
+  home: PATHS.home,
+  name: { fr: TEXT.fr.title, en: TEXT.en.title },
+  summary: {
+    fr: "Choisissez deux Musées de France : leurs entrées et leur part gratuite, année après année, sur une affiche à imprimer.",
+    en: "Choose two Musées de France: their admissions and free share, year by year, on a poster to print.",
+  },
+  category: "EducationalApplication",
+  picture: {
+    fr: "Le Musée de la pêche, à Concarneau, face au Musée de préhistoire Miln-le-Rouzic, à Carnac : entrées gratuites et payantes de 2019 à 2024.",
+    en: "The Musée de la pêche in Concarneau facing the Musée de préhistoire Miln-le-Rouzic in Carnac: free and paid admissions from 2019 to 2024.",
+  },
+  // Le classeur 2001-2016 est sur la même fiche que la fréquentation.
+  data: [{
+    name: { fr: "Fréquentation des Musées de France", en: "Attendance of Musées de France" },
+    description: { fr: "Entrées totales, gratuites et payantes déclarées chaque année par les Musées de France.", en: "Total, free and paid admissions reported each year by the Musées de France." },
+    url: "https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1", by: ministry, license,
+  }, {
+    name: { fr: "Muséofile", en: "Muséofile" },
+    description: { fr: "Catalogue des Musées de France : noms, villes, régions et domaines de leurs collections.", en: "Catalogue of the Musées de France: names, towns, regions and domains of their collections." },
+    url: "https://www.data.gouv.fr/datasets/musees-de-france-base-museofile", by: ministry, license,
+  }],
+};
+export const sitemap = (): string => write(APP, [PATHS.home, PATHS.method]);
 
 function shell(source: Source, lang: Lang, page: keyof typeof PATHS, title: string, description: string, body: string, head = ""): string {
   const fr = lang === "fr", other = fr ? "en" : "fr", t = TEXT[lang];
@@ -20,9 +48,7 @@ function shell(source: Source, lang: Lang, page: keyof typeof PATHS, title: stri
 <title>${title}</title>
 <meta name="description" content="${description}">
 <meta name="theme-color" content="#7a1f2b">
-${page === "missing" ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${BASE}${PATHS[page][lang]}">
-<link rel="alternate" hreflang="fr" href="${SITE}${BASE}${PATHS[page].fr}">
-<link rel="alternate" hreflang="en" href="${SITE}${BASE}${PATHS[page].en}">`}
+${page === "missing" ? '<meta name="robots" content="noindex">' : share(APP, lang, PATHS[page], title, description)}
 <link rel="icon" href="${BASE}favicon.svg" type="image/svg+xml">
 <link rel="preload" href="${BASE}fonts/work-sans-6.0.2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}fonts/bodoni-moda-6.0.1.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,6 +63,7 @@ ${body}
 <footer class="foot">
 <p><strong>${t.noEffect}</strong> ${t.unit}</p>
 <p id="credit">${t.credit(longDate(source.meta.files.attendance!.published_at, lang))} ${page !== "method" ? `<a href="${BASE}${PATHS.method[lang]}">${fr ? "Méthode et limites" : "Method and limits"}</a>` : ""}</p>
+<p>${fr ? "Un projet de" : "A project by"} <a href="https://tferhat.com/me/">Toufik Ferhat</a>.</p>
 </footer>
 </body>
 </html>
@@ -81,9 +108,7 @@ export function home(source: Source, lang: Lang): string {
 <details><summary>${fr ? "Le texte de l'affiche" : "The poster as text"}</summary><div id="affiche-texte"></div></details></div>
 </dialog>
 <script type="application/json" id="premier">${JSON.stringify(pair).replace(/</g, "\\u003c")}</script>`;
-  return shell(source, lang, "home", t.title, fr
-    ? "Choisissez deux Musées de France : leurs entrées et leur part gratuite, année après année, sur une affiche à imprimer."
-    : "Choose two Musées de France: their admissions and free share, year by year, on a poster to print.", body,
+  return shell(source, lang, "home", t.title, APP.summary[lang], body,
   `<script type="module" src="${BASE}app/app.js"></script>\n${["data", "text", "names", "view", "link", "api"].map((m) => `<link rel="modulepreload" href="${BASE}app/${m}.js">\n`).join("")}`);
 }
 
