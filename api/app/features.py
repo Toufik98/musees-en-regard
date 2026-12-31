@@ -337,6 +337,9 @@ def load(folder: Path, seed: str) -> tuple[dict, list]:
     found = {museum["ref"]: museum for museum in json.loads((folder / "museums.json").read_bytes())}
     wall = []
     for museum in found.values():
+        for year in museum["years"]:
+            if year["missing"]:
+                year["missing"].setdefault("workbook_total", None)  # absent d'un instantané de la 1.0.0, jusqu'à l'import suivant
         names = {museum["name"], museum["file_name"] or "", *(row["name"] for row in museum["names"])}
         exact = set(museums.plain(" ".join([*names, museum["city"], museum["ref"]])).split())
         wall.append((museum, exact))

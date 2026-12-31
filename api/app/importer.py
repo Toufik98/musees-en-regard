@@ -33,8 +33,9 @@ from zoneinfo import ZoneInfo
 
 from . import museums
 
-# Forme des fichiers d'un instantané. À augmenter si elle change : l'ancien n'est alors plus lu, et l'import le remplace.
-FORMAT = 2
+# Forme des fichiers d'un instantané. À augmenter seulement si un champ change de sens ou disparaît : l'ancien n'est alors plus lu,
+# et l'API répond 503 jusqu'à l'import. Un champ ajouté garde le numéro, et features.load lui donne une valeur par défaut.
+FORMAT = 1
 SOURCE = "https://www.data.gouv.fr/api/1/datasets/r"
 SAMPLE = Path(__file__).with_name("sample")
 SAMPLE_FILES = {"attendance": "Mon, 28 Dec 2026 18:03:48 GMT", "catalogue": "Mon, 28 Dec 2026 02:02:27 GMT",

@@ -45,7 +45,7 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
 | 27 sans `perimeter`, toutes `no_row` | l'entier du classeur |
 | 11 avec un `perimeter` de rôle `linked` (10 prouvées, 1 probable) | `null` : ces entrées sont comptées, ou probablement, sur une autre ligne |
 
-- `null` pour tous les autres codes, et après 2016.
+- `null` pour tous les autres codes, et après 2016. `null` aussi partout sur des données importées par la 1.0.0, jusqu'à l'import suivant.
 - À citer seul : « Le classeur 2001-2016 indique 505 085 entrées ». L'année reste `no_data` : le nombre n'entre dans aucun total, écart, année commune ou musée comparable, ni dans le CSV téléchargé, où `workbook_code` vaut `number`.
 - `linked_to` reste à dire à côté : la Crypte archéologique (`7510403`) et les Catacombes (`7511402`) sont rattachées à Carnavalet.
 
@@ -70,7 +70,7 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
 | 422 | `invalid_period` | |
 | 422 | `unknown_filter` | `parameter` |
 | 422 | `invalid_parameter` | `parameter` |
-| 503 | `no_snapshot` | aucun import réussi, ou aucun depuis une version qui change la forme des données (la 1.0.1 en est une) |
+| 503 | `no_snapshot` | aucun import réussi |
 
 ```json
 {"detail":{"code":"year_not_shared","message":"2022 n'est pas une année commune","parameter":"from","shared_years":[2014,2015,2016,2017,2018,2019,2020,2021,2023,2024]}}
