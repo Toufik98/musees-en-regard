@@ -10,4 +10,4 @@ export function change(p: Compare, side: Side, year: number, values: Partial<Yea
   Object.assign(p[side].years.find((y) => y.year === year)!, values);
   return p;
 }
-export const EMPTY: Partial<Year> = { state: "no_data", total: null, free: null, paid: null, free_share_pct: null, missing: { reason: "empty", workbook: null } };
+export const EMPTY: Partial<Year> = { state: "no_data", total: null, free: null, paid: null, free_share_pct: null, missing: { reason: "empty", workbook: null, workbook_total: null } };

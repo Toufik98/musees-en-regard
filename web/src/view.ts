@@ -1,6 +1,6 @@
 /** Le face-à-face en HTML. Le build et le navigateur écrivent la même chose. */
 import { type Card, type Compare, type Lang, longest, type Museum, nameAt, type Neighbour, type Side, type Year, yearOf } from "./data.ts";
-import { capital, count, evolution, fileName, freeCount, freeShare, label, type Notes, pairNotes, sentence, share, split, TEXT, yearNotes } from "./text.ts";
+import { besideTotal, capital, count, evolution, fileName, freeCount, freeShare, label, type Notes, pairNotes, sentence, share, split, TEXT, yearNotes } from "./text.ts";
 
 export const escape = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -34,7 +34,7 @@ export function rows(pair: Compare, chosen: number, lang: Lang): string {
   const max = longest(pair);
   return pair.a.years.map(({ year }) => {
     const [a, b] = [yearOf(pair.a, year), yearOf(pair.b, year)];
-    const figures = (y: Year) => `<span class="figures">${y.total === null ? `<span class="none">${TEXT[lang].empty}</span>` : `<b>${count(y.total, lang)}</b> <span${y.free_share_pct === 0 ? ' class="nil"' : ""}>${share(y, lang)}</span>`}</span>`;
+    const figures = (y: Year) => `<span class="figures">${y.total === null ? `<span class="none">${TEXT[lang].empty}</span>` : `<b>${count(y.total, lang)}</b> <span${y.free_share_pct === 0 ? ' class="nil"' : ""}>${besideTotal(y, lang)}</span>`}</span>`;
     const mark = (y: Year) => (y.state === "usable" && y.notes.length ? "*" : "");
     return `<label class="row"><input type="radio" name="annee" value="${year}"${year === chosen ? " checked" : ""} aria-label="${escape(`${year}. ${label(pair, "a", year)} : ${spoken(a, lang)}. ${label(pair, "b", year)} : ${spoken(b, lang)}`)}">`
       + `<span class="half a">${figures(a)}${bar(a, "a", max)}</span><span class="year">${year}<i>${mark(a) || mark(b)}</i></span><span class="half b">${bar(b, "b", max)}${figures(b)}</span></label>`;

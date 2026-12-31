@@ -876,6 +876,14 @@
   "musees": 1246,
   "valeur_variable": 1
  },
+ "annee_de_fermeture_2017_2024": {
+  "zeros": 1130,
+  "zeros_avec_annee": 723,
+  "zeros_annee_passee": 659,
+  "zeros_meme_annee": 63,
+  "zeros_annee_a_venir": 1,
+  "avec_entrees_meme_annee_ou_apres": 208
+ },
  "museofile_sans_frequentation": 7,
  "sites_lies": [
   {

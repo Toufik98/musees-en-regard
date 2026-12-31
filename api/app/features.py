@@ -46,6 +46,8 @@ class Missing(Model):
         description="Total publié à 0, ligne sans total, ou aucune ligne. Un 0 n'est pas une fréquentation nulle")]
     workbook: Annotated[Literal["closed", "not_communicated", "label_withdrawn", "not_applicable", "zero", "number", "other"] | None, Field(
         description="Code du classeur, de 2014 à 2016 seulement. number : le classeur donne un nombre que le fichier n'a pas")]
+    workbook_total: Annotated[int | None, Field(
+        description="Nombre du classeur si workbook vaut number et si perimeter est vide. À citer seul : il n'entre dans aucun calcul")]
 
 
 class Perimeter(Model):
@@ -335,6 +337,9 @@ def load(folder: Path, seed: str) -> tuple[dict, list]:
     found = {museum["ref"]: museum for museum in json.loads((folder / "museums.json").read_bytes())}
     wall = []
     for museum in found.values():
+        for year in museum["years"]:
+            if year["missing"]:
+                year["missing"].setdefault("workbook_total", None)  # absent d'un instantané de la 1.0.0, jusqu'à l'import suivant
         names = {museum["name"], museum["file_name"] or "", *(row["name"] for row in museum["names"])}
         exact = set(museums.plain(" ".join([*names, museum["city"], museum["ref"]])).split())
         wall.append((museum, exact))
@@ -427,6 +432,12 @@ def period(shared: list[int], first: int | None, last: int | None) -> tuple[int,
     return (first, last) if first < last else None
 
 
+def as_shared(museum: dict) -> dict:
+    """La fiche telle qu'en 1.0.0 : un champ ajouté depuis ne fait pas dire aux liens déjà partagés que les données ont été révisées."""
+    return museum | {"years": [year | {"missing": year["missing"] and {key: year["missing"][key] for key in ("reason", "workbook")}}
+                               for year in museum["years"]]}
+
+
 def comparison(data: Snapshot, a: dict, b: dict, first: int | None, last: int | None) -> dict:
     shared = shared_years(a, b)
     chosen = period(shared, first, last)
@@ -436,7 +447,7 @@ def comparison(data: Snapshot, a: dict, b: dict, first: int | None, last: int | 
     warnings = {"no_shared_year": not shared, "linked": bool(a["linked_to"] or b["linked_to"]), "identical_totals": bool(same),
                 "different_size": pair and not pair["similar_size"], "no_shared_domain": pair and not pair["shared_domains"],
                 "perimeter": evolution and (evolution["a"]["perimeter_changed"] or evolution["b"]["perimeter_changed"])}
-    revision = hashlib.sha256(dump([a, b])).hexdigest()[:12]
+    revision = hashlib.sha256(dump([as_shared(a), as_shared(b)])).hexdigest()[:12]
     coverage = {"shared": len(shared), "total": len(data.meta["years"])}
     year = f"&y={shared[-1]}" if shared else ""
     return {"a": a, "b": b, "shared_years": shared, "coverage": coverage, "evolution": evolution, "comparability": pair,

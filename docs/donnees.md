@@ -72,7 +72,8 @@ Le CSV n'a pas de codes. Entre 2014 et 2016, les deux fichiers se recouvrent :
 | SO | 4 | 4 | 0 | 0 | 0 |
 | autre | 2 | 2 | 0 | 0 | 0 |
 
-- Sur les 388 cas « F » (fermé) présents dans le CSV, 366 y valent 0. Un total à 0 devient donc « sans donnée ». Un 0 a au moins trois sens : musée fermé, pas de réponse, ou **entrées comptées sur une autre ligne** (voir « Regroupements »). Depuis 2017, le fichier ne dit pas lequel.
+- Sur les 388 cas « F » (fermé) présents dans le CSV, 366 y valent 0. Un total à 0 devient donc « sans donnée ». Un 0 a au moins trois sens : musée fermé, pas de réponse, ou **entrées comptées sur une autre ligne** (voir « Regroupements »). Depuis 2017, il n'y a plus de code pour le dire.
+- **`anneefermeture`**, dans le CSV, ne tranche pas non plus. De 2017 à 2024, 723 des 1 130 totaux à 0 portent une année de fermeture : 659 fois une année passée, 63 fois la même année, 1 fois une année à venir. Mais 208 lignes qui ont des entrées la portent aussi, l'année même ou après (Carnavalet : 2016, avec 8 187 entrées en 2017). C'est un indice de fermeture, pas la raison du 0.
 - Sur 299 « NC » (non communiqué), 165 sont absents du CSV, 32 y valent 0 et 102 ont été complétés depuis. Le CSV est la version la plus à jour : le prendre en priorité dès 2014.
 - `ferme` ne varie dans le temps que pour un musée. C'est l'état du musée, pas celui de l'année : 42 musées marqués fermés ont des entrées en 2014. Ne pas s'en servir pour qualifier une année.
 - **Retrait d'appellation** : le code « R » n'existe nulle part. Le classeur l'écrit en toutes lettres 4 fois ; le CSV n'en garde pas trace.

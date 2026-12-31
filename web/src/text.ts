@@ -24,6 +24,7 @@ const FR = {
   empty: "Sans donnée",
   noReason: "Ces chiffres ne disent pas pourquoi.",
   workbook: { closed: "Le classeur 2001-2016 porte le code F (fermé).", not_communicated: "Le classeur 2001-2016 porte le code NC (non communiqué)." } as Record<string, string>,
+  workbookTotal: (n: string) => `Le classeur 2001-2016 du ministère indique ${n} entrées pour cette année. Ce nombre n'entre dans aucun calcul.`,
   gap: "Écart très fort entre ces deux années. Ces chiffres ne disent pas pourquoi.",
   tiny: `moins de 0,1${NBSP}%`,
   inconsistent: "Total incohérent avec le détail, non affiché",
@@ -41,6 +42,7 @@ const FR = {
   split: (free: string, paid: string) => `${free} gratuites, ${paid} payantes`,
   freeShare: (share: string) => `${share} gratuites`,
   none: "aucune déclarée",
+  noneFree: "aucune gratuite déclarée",
   onlyPaid: (paid: string) => `${paid} payantes`,
   freeNone: "gratuites\u00a0: aucune déclarée",
   named: (name: string) => `nommé «\u00a0${name}\u00a0» dans le fichier`,
@@ -94,6 +96,7 @@ const EN: typeof FR = {
   empty: "No data",
   noReason: "These figures do not say why.",
   workbook: { closed: "The 2001-2016 workbook has the code F (closed).", not_communicated: "The 2001-2016 workbook has the code NC (not communicated)." },
+  workbookTotal: (n) => `The ministry's 2001-2016 workbook gives ${n} admissions for this year. This number is not used in any calculation.`,
   gap: "Very large difference between these two years. These figures do not say why.",
   tiny: "under 0.1%",
   inconsistent: "Total does not match its breakdown, not shown",
@@ -111,6 +114,7 @@ const EN: typeof FR = {
   split: (free, paid) => `${free} free, ${paid} paid`,
   freeShare: (share) => `${share} free`,
   none: "none reported",
+  noneFree: "none reported as free",
   onlyPaid: (paid) => `${paid} paid`,
   freeNone: "free: none reported",
   named: (name) => `named “${name}” in the file`,
@@ -169,6 +173,8 @@ const place = (n: Neighbour, self = "") => {
  * « 100 % » seulement si aucune entrée n'est payante : une part arrondie garde sa décimale. */
 export const share = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : y.free_share_pct === 0 ? TEXT[lang].tiny : y.paid === 0 ? `100${lang === "fr" ? NBSP : ""}%` : percent(y.free_share_pct!, lang);
 
+/** À côté d'un total, sans en-tête de colonne : « 78 000 aucune déclarée » ne dirait pas de quoi. */
+export const besideTotal = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].noneFree : share(y, lang);
 export const freeCount = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : count(y.free!, lang);
 export const freeShare = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].freeNone : TEXT[lang].freeShare(share(y, lang));
 export const split = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].onlyPaid(count(y.paid!, lang)) : TEXT[lang].split(count(y.free!, lang), count(y.paid!, lang));
@@ -225,6 +231,7 @@ export function yearNotes(y: Year, lang: Lang, self = "", others: Neighbour[] = 
   if (y.state === "inconsistent") return [`${t.inconsistent}.`];
   if (y.state === "duplicate") return [`${t.duplicate}.`];
   const found = y.state === "no_data" ? [t.noReason, ...[t.workbook[y.missing?.workbook ?? ""] ?? []].flat()] : [];
+  if (y.missing?.workbook_total) found.push(t.workbookTotal(count(y.missing.workbook_total, lang)));
   found.push(...y.perimeter.map((p) => perimeter(p, lang, self)));
   if (y.notes.includes("free_zero")) found.push(`${t.freeZero}.`);
   if (y.notes.includes("share_break")) found.push(t.shareBreak);
