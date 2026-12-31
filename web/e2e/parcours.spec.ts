@@ -82,6 +82,23 @@ test("C3 : Dinan, un total à 0 ou une ligne absente sont des cadres vides", asy
   await expect(page.locator("main")).not.toContainText(/\b0 entrée/);
 });
 
+test("année vide : le nombre du classeur est cité à part, sauf s'il est compté avec un autre musée", async ({ page }) => {
+  await open(page, link(CONCARNEAU, "2123101", 2015));
+  await expect(year(page, 2015).locator(".b .void")).toHaveCount(1);
+  await expect(right(page)).toContainText(/Sans donnée.*Le classeur 2001-2016 du ministère indique 64\s708 entrées pour cette année\. Ce nombre n'entre dans aucun calcul\./);
+  await expect(page.locator("#couverture")).toContainText(/10\sannées communes sur\s11/);
+  await year(page, 2016).click();
+  await expect(right(page)).not.toContainText("classeur");
+  await open(page, `en/${link(CONCARNEAU, "7511402", 2016)}`);
+  await expect(right(page)).toContainText("The ministry's 2001-2016 workbook gives 512,284 admissions for this year. This number is not used in any calculation.");
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.locator(".total").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))).toEqual([0, 0]);
+  // L'ancien muséum de Lyon : 880 596 est le total de Confluences.
+  await open(page, link(CONCARNEAU, "6938602", 2015));
+  await expect(right(page)).toContainText("Sans donnée");
+  await expect(page.locator("main")).not.toContainText(/880\s596|classeur/);
+});
+
 test("C4 : aucune donnée, aucune année commune, pas d'affiche", async ({ page }) => {
   await open(page, link(CONCARNEAU, MONTFORT));
   await expect(answer(page)).toHaveText("Aucune année commune. Choisissez un autre musée.");
@@ -387,9 +404,9 @@ test("un tableau qui montre qu'il s'ouvre", async ({ page }) => {
 });
 
 test("zéro entrée gratuite : « aucune déclarée », jamais « 0 », sauf dans le CSV", async ({ page, request }) => {
-  for (const [path, none] of [["", "aucune déclarée"], ["en/", "none reported"]] as const) {
+  for (const [path, none, beside] of [["", "aucune déclarée", "aucune gratuite déclarée"], ["en/", "none reported", "none reported as free"]] as const) {
     await open(page, path + link(CONCARNEAU, "3536002", 2024));
-    await expect(year(page, 2024).locator(".b .figures")).toContainText(none);
+    await expect(year(page, 2024).locator(".b .figures")).toContainText(beside);
     await expect(right(page)).toContainText(none);
     await page.locator(".values summary").click();
     await expect(page.locator("#valeurs tbody tr").last()).toContainText(none);
@@ -472,14 +489,15 @@ for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucun
     await page.waitForLoadState("networkidle");
     await check(path);
   }
-  // Même échelle pour toutes les années, même à côté de « aucune déclarée ».
+  // Même échelle pour toutes les années, même à côté de « aucune gratuite déclarée ».
   // Un nom composé, insécable, reste dans son cadre.
   await page.goto("./");
   expect(await page.locator(".cartels h2").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))).toEqual([0, 0]);
   await page.goto(link("7510508", "3536002", 2024));
   await expect(page).toHaveURL(/snap=/);
   expect(new Set(await page.locator("#annees .bar").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().width)))).size).toBe(1);
-  await check("aucune déclarée");
+  await check("aucune gratuite déclarée");
+  expect(await page.locator("#annees .figures > *:visible").evaluateAll((all) => all.filter((e) => { const [own, half] = [e, e.closest(".half")!].map((x) => x.getBoundingClientRect()) as [DOMRect, DOMRect]; return own.left < half.left - 0.5 || own.right > half.right + 0.5 || own.bottom > half.bottom + 0.5; }).length)).toBe(0);
   expect(await page.locator(".total").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))).toEqual([0, 0]);
   await page.locator(".values summary").click();
   await check("tableau ouvert");

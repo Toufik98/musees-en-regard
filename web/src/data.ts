@@ -11,7 +11,8 @@ export interface Year {
   paid: number | null;
   free_share_pct: number | null;
   share_change_pts: number | null;
-  missing: { reason: string; workbook: string | null } | null;
+  /** workbook_total : nombre du classeur 2001-2016, à citer seul, jamais dans un calcul. null si ces entrées sont sur une autre ligne. */
+  missing: { reason: string; workbook: string | null; workbook_total: number | null } | null;
   notes: ("free_zero" | "share_break" | "perimeter" | "identical_total")[];
   perimeter: Perimeter[];
   /** Des références : les noms viennent de « others ». */
