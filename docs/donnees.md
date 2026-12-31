@@ -259,6 +259,8 @@ La table `entrees` de ces requêtes est définie par `VUE` dans `analyse/explore
 - 2020 et 2021 sont marquées par les fermetures sanitaires.
 - Une hausse ou une baisse peut venir de travaux, d'une réouverture ou d'un regroupement. Ne pas écrire qu'un musée « a retrouvé » ou « perdu » son public.
 - Ne pas écrire « visiteurs », « aucun visiteur » ou « fermé » devant un 0, « les musées français », ni « la gratuité attire ».
+- Deux musées n'ont aucun nom dans le CSV : le Centre Pompidou-Metz (`5746303`) et le Louvre-Lens (`6249801`). Le produit prend celui du classeur (« Centre Pompidou de Metz », « Louvre-Lens »).
+- Les changements de périmètre ne sont relus que jusqu'en 2024. Une année plus récente serait servie sans cet avertissement tant que l'analyse n'est pas refaite.
 - Les catégories de public (scolaires, 18-25 ans) sont trop incomplètes : les 18-25 ans manquent sur 7090 lignes sur 12 292.
 
 ## Recommandation

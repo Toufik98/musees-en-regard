@@ -30,10 +30,13 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
 | --- | --- | --- |
 | `closed` | « F », fermé | 404 |
 | `not_communicated` | « NC », non communiqué | 191 |
-| `label_withdrawn` | « Retrait d'appellation » | 0 : les deux musées concernés de 2014 à 2016 ne sont pas dans le fichier |
+| `label_withdrawn` | « Retrait d'appellation » | 0 |
 | `not_applicable` | « SO » | 3 |
 | `number` | un nombre, que le fichier n'a pas repris | 38 |
 | `zero`, `other` | 0, autre texte | 7, 0 |
+
+- `closed` : écrire « Le classeur 2001-2016 porte le code F (fermé) », sans en faire l'explication de l'année vide. Rien pour les années suivantes.
+- `label_withdrawn` ne sort jamais aujourd'hui : les deux musées qui portent ce code en 2014 sont absents du fichier. Le code reste prévu.
 
 **Notes** d'une année (`notes`) :
 
@@ -172,7 +175,7 @@ Une année vide, Dinan (`2205001`) en 2015 :
 - `comparability` : `null` sans année commune. `size_ratio` divise le plus grand total par le plus petit.
 - `warnings` : `no_shared_year`, `linked`, `identical_totals`, `different_size`, `no_shared_domain`, `perimeter`.
 - `poster` : tout ce que l'affiche doit porter, en plus des noms, des villes et des années.
-- `revision` : empreinte des deux fiches. C'est elle qu'il faut mettre dans `snap=` : `snapshot` change chaque semaine, même sans nouvelle donnée.
+- `revision` : empreinte des deux fiches. C'est elle qu'il faut mettre dans `snap=` : `snapshot` change à chaque import, même sans nouvelle donnée.
 
 ## `GET /api/v1/compare.csv?a=&b=`
 
