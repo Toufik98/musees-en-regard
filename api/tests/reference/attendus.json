@@ -1,0 +1,335 @@
+{
+ "regles": {
+  "perimetre": "musées de Bretagne, plus quelques cas particuliers ; historique limité à 2014-2016",
+  "reference": "IDPatrimostat complété à gauche par des zéros jusqu'à 7 caractères",
+  "etat": "dans cet ordre : « sans donnée » si total vide ou 0 ; « incohérent » si payant ou gratuit manque ou si payant + gratuit diffère du total ; « doublon » si le musée a plusieurs lignes la même année ; sinon « utilisable »",
+  "jointure": "musées distincts (référence) dont IDMuseofile existe dans museofile_reduit.csv ; comparaison stricte du texte",
+  "part_gratuite": "100 x somme des gratuits / somme des totaux, lignes utilisables",
+  "mediane": "interpolation linéaire"
+ },
+ "etats_par_annee": [
+  {
+   "annee": 2014,
+   "etat": "sans donnée",
+   "lignes": 1
+  },
+  {
+   "annee": 2014,
+   "etat": "utilisable",
+   "lignes": 44
+  },
+  {
+   "annee": 2015,
+   "etat": "sans donnée",
+   "lignes": 2
+  },
+  {
+   "annee": 2015,
+   "etat": "utilisable",
+   "lignes": 44
+  },
+  {
+   "annee": 2016,
+   "etat": "sans donnée",
+   "lignes": 1
+  },
+  {
+   "annee": 2016,
+   "etat": "utilisable",
+   "lignes": 43
+  },
+  {
+   "annee": 2017,
+   "etat": "incohérent",
+   "lignes": 1
+  },
+  {
+   "annee": 2017,
+   "etat": "sans donnée",
+   "lignes": 2
+  },
+  {
+   "annee": 2017,
+   "etat": "utilisable",
+   "lignes": 44
+  },
+  {
+   "annee": 2018,
+   "etat": "incohérent",
+   "lignes": 2
+  },
+  {
+   "annee": 2018,
+   "etat": "sans donnée",
+   "lignes": 3
+  },
+  {
+   "annee": 2018,
+   "etat": "utilisable",
+   "lignes": 43
+  },
+  {
+   "annee": 2019,
+   "etat": "incohérent",
+   "lignes": 1
+  },
+  {
+   "annee": 2019,
+   "etat": "sans donnée",
+   "lignes": 2
+  },
+  {
+   "annee": 2019,
+   "etat": "utilisable",
+   "lignes": 43
+  },
+  {
+   "annee": 2020,
+   "etat": "incohérent",
+   "lignes": 1
+  },
+  {
+   "annee": 2020,
+   "etat": "sans donnée",
+   "lignes": 5
+  },
+  {
+   "annee": 2020,
+   "etat": "utilisable",
+   "lignes": 41
+  },
+  {
+   "annee": 2021,
+   "etat": "doublon",
+   "lignes": 4
+  },
+  {
+   "annee": 2021,
+   "etat": "sans donnée",
+   "lignes": 5
+  },
+  {
+   "annee": 2021,
+   "etat": "utilisable",
+   "lignes": 41
+  },
+  {
+   "annee": 2022,
+   "etat": "sans donnée",
+   "lignes": 6
+  },
+  {
+   "annee": 2022,
+   "etat": "utilisable",
+   "lignes": 40
+  },
+  {
+   "annee": 2023,
+   "etat": "sans donnée",
+   "lignes": 6
+  },
+  {
+   "annee": 2023,
+   "etat": "utilisable",
+   "lignes": 39
+  },
+  {
+   "annee": 2024,
+   "etat": "sans donnée",
+   "lignes": 8
+  },
+  {
+   "annee": 2024,
+   "etat": "utilisable",
+   "lignes": 39
+  }
+ ],
+ "jointure": [
+  {
+   "annee": 2014,
+   "musees": 45,
+   "avec_identifiant": 45,
+   "retrouves": 45,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2015,
+   "musees": 46,
+   "avec_identifiant": 46,
+   "retrouves": 45,
+   "taux_pct": 97.8
+  },
+  {
+   "annee": 2016,
+   "musees": 44,
+   "avec_identifiant": 44,
+   "retrouves": 44,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2017,
+   "musees": 47,
+   "avec_identifiant": 47,
+   "retrouves": 47,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2018,
+   "musees": 48,
+   "avec_identifiant": 48,
+   "retrouves": 48,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2019,
+   "musees": 46,
+   "avec_identifiant": 46,
+   "retrouves": 46,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2020,
+   "musees": 47,
+   "avec_identifiant": 47,
+   "retrouves": 47,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2021,
+   "musees": 48,
+   "avec_identifiant": 48,
+   "retrouves": 48,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2022,
+   "musees": 46,
+   "avec_identifiant": 46,
+   "retrouves": 46,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2023,
+   "musees": 45,
+   "avec_identifiant": 45,
+   "retrouves": 45,
+   "taux_pct": 100.0
+  },
+  {
+   "annee": 2024,
+   "musees": 47,
+   "avec_identifiant": 47,
+   "retrouves": 46,
+   "taux_pct": 97.9
+  }
+ ],
+ "constat_1": {
+  "musees": 36,
+  "au_moins_autant_qu_en_2019": 20,
+  "pct": 55.6,
+  "evolution_du_total_pct": 8.2,
+  "evolution_du_musee_median_pct": 1.5
+ },
+ "constat_2": [
+  {
+   "annee": 2014,
+   "musees": 44,
+   "part_gratuite_des_entrees_pct": 48.4,
+   "part_gratuite_du_musee_median_pct": 42.9,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 2
+  },
+  {
+   "annee": 2015,
+   "musees": 44,
+   "part_gratuite_des_entrees_pct": 50.6,
+   "part_gratuite_du_musee_median_pct": 45.3,
+   "musees_100_pct_gratuits": 2,
+   "musees_sans_entree_gratuite_declaree": 0
+  },
+  {
+   "annee": 2016,
+   "musees": 43,
+   "part_gratuite_des_entrees_pct": 48.3,
+   "part_gratuite_du_musee_median_pct": 43.6,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 1
+  },
+  {
+   "annee": 2017,
+   "musees": 44,
+   "part_gratuite_des_entrees_pct": 50.7,
+   "part_gratuite_du_musee_median_pct": 43.2,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 0
+  },
+  {
+   "annee": 2018,
+   "musees": 43,
+   "part_gratuite_des_entrees_pct": 47.8,
+   "part_gratuite_du_musee_median_pct": 37.5,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 1
+  },
+  {
+   "annee": 2019,
+   "musees": 43,
+   "part_gratuite_des_entrees_pct": 52.1,
+   "part_gratuite_du_musee_median_pct": 44.9,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 1
+  },
+  {
+   "annee": 2020,
+   "musees": 41,
+   "part_gratuite_des_entrees_pct": 55.7,
+   "part_gratuite_du_musee_median_pct": 40.7,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 2
+  },
+  {
+   "annee": 2021,
+   "musees": 41,
+   "part_gratuite_des_entrees_pct": 53.8,
+   "part_gratuite_du_musee_median_pct": 37.2,
+   "musees_100_pct_gratuits": 3,
+   "musees_sans_entree_gratuite_declaree": 2
+  },
+  {
+   "annee": 2022,
+   "musees": 40,
+   "part_gratuite_des_entrees_pct": 54.1,
+   "part_gratuite_du_musee_median_pct": 35.0,
+   "musees_100_pct_gratuits": 4,
+   "musees_sans_entree_gratuite_declaree": 3
+  },
+  {
+   "annee": 2023,
+   "musees": 39,
+   "part_gratuite_des_entrees_pct": 57.4,
+   "part_gratuite_du_musee_median_pct": 37.5,
+   "musees_100_pct_gratuits": 1,
+   "musees_sans_entree_gratuite_declaree": 4
+  },
+  {
+   "annee": 2024,
+   "musees": 39,
+   "part_gratuite_des_entrees_pct": 50.0,
+   "part_gratuite_du_musee_median_pct": 41.3,
+   "musees_100_pct_gratuits": 2,
+   "musees_sans_entree_gratuite_declaree": 3
+  }
+ ],
+ "constat_3": {
+  "musees": 39,
+  "entrees": 2180702,
+  "entrees_du_musee_median": 26815.0,
+  "moins_de_10000": 12,
+  "part_des_10_premiers_pct": 69.8,
+  "part_des_moins_de_10000_pct": 3.6
+ },
+ "recouvrement_historique": {
+  "nombres_positifs": 123,
+  "identiques": 118
+ }
+}
