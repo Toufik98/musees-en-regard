@@ -23,7 +23,9 @@ const FR = {
   paid: "Entrées payantes",
   empty: "Sans donnée",
   noReason: "Le fichier ne dit pas pourquoi.",
-  workbookClosed: "Le classeur 2001-2016 porte le code F (fermé).",
+  workbook: { closed: "Le classeur 2001-2016 porte le code F (fermé).", not_communicated: "Le classeur 2001-2016 porte le code NC (non communiqué)." } as Record<string, string>,
+  gap: "Écart très fort entre ces deux années. Ces chiffres ne disent pas pourquoi.",
+  tiny: `moins de 0,1${NBSP}%`,
   inconsistent: "Total incohérent avec le détail, non affiché",
   duplicate: "Deux déclarations pour cette année, non affichées",
   unit: "Des entrées, pas des visiteurs différents.",
@@ -45,6 +47,7 @@ const FR = {
   unnamed: "sans nom dans le fichier",
   linked: (museum: string) => `Relié à ${museum}. Ses entrées y sont peut-être déjà comptées.`,
   loading: "Chargement…",
+  loadingPair: "Chargement des deux musées demandés…",
   error: "Ce musée n'a pas pu être chargé.",
   retry: "Réessayer",
   gone: (refs: string) => `Le musée ${refs} n'est pas dans le fichier.`,
@@ -90,7 +93,9 @@ const EN: typeof FR = {
   paid: "Paid admissions",
   empty: "No data",
   noReason: "The file does not say why.",
-  workbookClosed: "The 2001-2016 workbook has the code F (closed).",
+  workbook: { closed: "The 2001-2016 workbook has the code F (closed).", not_communicated: "The 2001-2016 workbook has the code NC (not communicated)." },
+  gap: "Very large difference between these two years. These figures do not say why.",
+  tiny: "under 0.1%",
   inconsistent: "Total does not match its breakdown, not shown",
   duplicate: "Two entries for this year, not shown",
   unit: "Admissions, not individual visitors.",
@@ -112,6 +117,7 @@ const EN: typeof FR = {
   unnamed: "no name in the file",
   linked: (museum) => `Linked to ${museum}. Its admissions may already be counted there.`,
   loading: "Loading…",
+  loadingPair: "Loading the two museums requested…",
   error: "This museum could not be loaded.",
   retry: "Retry",
   gone: (refs) => `Museum ${refs} is not in the file.`,
@@ -159,9 +165,9 @@ const place = (n: Neighbour, self = "") => {
   return `${capital(n.name)}${where ? ` (${where})` : ""}`;
 };
 
-/** Zéro entrée gratuite : nulle ou non mesurée, donc ni « 0 » ni « 0,0 % ». Le CSV garde la valeur du fichier.
+/** Zéro entrée gratuite : nulle ou non mesurée, donc ni « 0 » ni « 0,0 % ». Quelques entrées gratuites sur beaucoup : « moins de 0,1 % ». Le CSV garde les valeurs.
  * « 100 % » seulement si aucune entrée n'est payante : une part arrondie garde sa décimale. */
-export const share = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : y.paid === 0 ? `100${lang === "fr" ? NBSP : ""}%` : percent(y.free_share_pct!, lang);
+export const share = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : y.free_share_pct === 0 ? TEXT[lang].tiny : y.paid === 0 ? `100${lang === "fr" ? NBSP : ""}%` : percent(y.free_share_pct!, lang);
 
 export const freeCount = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].none : count(y.free!, lang);
 export const freeShare = (y: Year, lang: Lang): string => y.free === 0 ? TEXT[lang].freeNone : TEXT[lang].freeShare(share(y, lang));
@@ -218,7 +224,7 @@ export function yearNotes(y: Year, lang: Lang, self = "", others: Neighbour[] = 
   const t = TEXT[lang];
   if (y.state === "inconsistent") return [`${t.inconsistent}.`];
   if (y.state === "duplicate") return [`${t.duplicate}.`];
-  const found = y.state === "no_data" ? [t.noReason, ...(y.missing?.workbook === "closed" ? [t.workbookClosed] : [])] : [];
+  const found = y.state === "no_data" ? [t.noReason, ...[t.workbook[y.missing?.workbook ?? ""] ?? []].flat()] : [];
   found.push(...y.perimeter.map((p) => perimeter(p, lang, self)));
   if (y.notes.includes("free_zero")) found.push(`${t.freeZero}.`);
   if (y.notes.includes("share_break")) found.push(t.shareBreak);
@@ -275,13 +281,10 @@ const changed = (e: Span, side: Side, lang: Lang) => {
   return (wide(c) ? `${TEXT[lang].entries(count(c.total_from, lang))} ${at}${e.from}, ${count(c.total_to, lang)} ${at}${e.to}` : signed(c.total_change_pct, lang))
     + (c.perimeter_changed ? (fr ? " (périmètre changé ou probablement changé, ce n'est pas une évolution de la fréquentation)" : " (scope changed or probably changed, this is not a change in attendance)") : "");
 };
-/** Écart très fort : ce que dit le classeur entre ces deux années, sinon que le fichier n'explique rien. Le changement de périmètre est déjà dit. */
+/** Écart très fort : ni raison, ni code du classeur, qui se lirait ici comme une explication. Le changement de périmètre est déjà dit. */
 const gap = (pair: Compare, side: Side, lang: Lang): string => {
-  const e = pair.evolution!, fr = lang === "fr";
-  if (!wide(e[side]) || e[side].perimeter_changed) return "";
-  const closed = pair[side].years.filter((y) => e.from <= y.year && y.year <= e.to && y.missing?.workbook === "closed").map((y) => y.year);
-  if (fr) return `Écart très fort entre ces deux années${closed.length ? `. Le classeur 2001-2016 porte le code F (fermé) en ${list(closed, lang)}.` : `${NBSP}; le fichier n'en donne pas la raison.`}`;
-  return `Very large difference between these two years${closed.length ? `. The 2001-2016 workbook has the code F (closed) in ${list(closed, lang)}.` : "; the file does not give the reason."}`;
+  const change = pair.evolution![side];
+  return wide(change) && !change.perimeter_changed ? TEXT[lang].gap : "";
 };
 const span = (e: Span, lang: Lang) => lang === "fr" ? `Entrées déclarées de ${e.from} à ${e.to}${NBSP}: ` : `Reported admissions from ${e.from} to ${e.to}: `;
 /** Évolution sur les années communes, pour les deux musées. */

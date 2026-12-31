@@ -186,17 +186,21 @@ async function load(): Promise<void> {
   const { a, b } = wanted ?? FIRST;
   picked = false;
   document.querySelector(".duel")!.setAttribute("aria-busy", "true");
+  // Un lien lent : dire que les musées à l'écran ne sont pas encore ceux du lien. Rien si la réponse vient vite.
+  const slow = setTimeout(() => { if (mine === turn && (a !== pair.a.ref || b !== pair.b.ref)) $("etat").textContent = t.loadingPair; }, 400);
   try {
     const [found, { next, said }] = await Promise.all([meta ?? get<Meta>("meta"), compare(a, b).then((next) => ({ next, said: wanted || !link ? "" : link === "broken" ? t.broken : t.same }), (error) => {
       if (error instanceof Refused && error.detail.code === "unknown_museum") return replace(a, b, error.detail.unknown ?? []);
       throw error;
     })]);
     meta = found;
+    clearTimeout(slow);
     if (mine !== turn) return;
     // Une année choisie pendant l'attente l'emporte sur celle du lien.
     show(next, picked ? year : wanted?.year ?? null, said || (wanted?.revision && wanted.revision !== next.revision ? t.revised : ""), null);
   } catch (error) {
     console.error(error);
+    clearTimeout(slow);
     if (mine !== turn) return;
     // L'adresse demandée reste dans la barre : Réessayer repart d'elle.
     [notice, retry] = [t.error, () => void load()];

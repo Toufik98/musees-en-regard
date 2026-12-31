@@ -261,14 +261,15 @@ test("évolution : deux nombres au-delà de trois fois, un pourcentage en dessou
   const said = page.locator("#couverture");
   await expect(said).toContainText(/histoire naturelle, 372\s831 entrées en\s2019, 1\s655\s410 en\s2024 \(périmètre changé ou probablement changé/);
   await expect(said).toContainText(/Carnavalet - histoire de Paris, 7\s870 entrées en\s2019, 874\s743 en\s2024\./);
-  await expect(said).toContainText(/Carnavalet - histoire de Paris\s: écart très fort entre ces deux années\s; le fichier n'en donne pas la raison\./);
+  await expect(said).toContainText(/Carnavalet - histoire de Paris\s: écart très fort entre ces deux années\. Ces chiffres ne disent pas pourquoi\./);
   await expect(page.locator("body")).not.toContainText(/11\s014/);
   await page.locator("#faire").click();
   await expect(page.locator("#affiche-texte")).toContainText(/7\s870 entrées en\s2019, 874\s743 en\s2024/);
+  await expect(page.locator("#affiche-texte")).toContainText("Ces chiffres ne disent pas pourquoi.");
   expect((await (await page.request.get(await page.locator("#csv").getAttribute("href") ?? "")).text())).toContain("7870");
   // À la baisse (Vannes), puis juste sous le seuil (Vitré, multiplié par 2,9), en anglais.
   await open(page, `en/${link("5626002", "3536002")}`);
-  await expect(said).toContainText(/8,611 admissions in\s2019, 223 in\s2024; .*, \+188\.9%\. .*: very large difference between these two years; the file does not give the reason\./);
+  await expect(said).toContainText(/8,611 admissions in\s2019, 223 in\s2024; .*, \+188\.9%\. .*: very large difference between these two years\. These figures do not say why\./);
 });
 
 test("latence et erreur : la page reste lisible, puis Réessayer", async ({ page }) => {
@@ -277,9 +278,10 @@ test("latence et erreur : la page reste lisible, puis Réessayer", async ({ page
   await expect(page.locator("#etat")).toHaveText("Ce musée n'a pas pu être chargé.");
   await expect(answer(page)).toContainText("Musée de la pêche");
   await page.unroute("**/api/v1/compare?*");
-  await page.route("**/api/v1/compare?*", async (route) => { await new Promise((done) => setTimeout(done, 400)); await route.continue(); });
+  await page.route("**/api/v1/compare?*", async (route) => { await new Promise((done) => setTimeout(done, 1200)); await route.continue(); });
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.locator(".duel")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#etat")).toHaveText("Chargement des deux musées demandés…");
   await expect(page.locator("#cartel-b")).toContainText("Brest");
   await expect(page.getByRole("button", { name: "Réessayer" })).toBeHidden();
   // Dans le mur, la paire affichée ne bouge pas tant que la nouvelle n'est pas là.
@@ -396,6 +398,10 @@ test("zéro entrée gratuite : « aucune déclarée », jamais « 0 », sauf dan
     for (const text of [await page.locator("main").innerText(), await page.locator("#affiche-texte").innerHTML()]) expect(text).not.toMatch(/(^|[^\d.,])0([.,]0)?\s?(%|gratuites|free)/);
     await page.locator("#fermer").click();
   }
+  // Quatre entrées gratuites sur 26 327 : ni zéro, ni « 0,0 % ».
+  await open(page, link(CONCARNEAU, "2904601", 2021));
+  await expect(right(page)).toContainText(/Moins de 0,1\s% gratuites/);
+  await expect(year(page, 2021).locator(".b .figures")).toContainText(/moins de 0,1\s%/);
   const csv = await (await request.get(`api/v1/compare.csv${link(CONCARNEAU, "3536002")}`)).text();
   expect(csv).toMatch(/3536002,.*,2024,.*,78000,0,78000,0/);
 });
@@ -467,6 +473,9 @@ for (const width of [320, 360, 768, 1024, 1440]) test(`aucun débordement, aucun
     await check(path);
   }
   // Même échelle pour toutes les années, même à côté de « aucune déclarée ».
+  // Un nom composé, insécable, reste dans son cadre.
+  await page.goto("./");
+  expect(await page.locator(".cartels h2").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))).toEqual([0, 0]);
   await page.goto(link("7510508", "3536002", 2024));
   await expect(page).toHaveURL(/snap=/);
   expect(new Set(await page.locator("#annees .bar").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().width)))).size).toBe(1);
