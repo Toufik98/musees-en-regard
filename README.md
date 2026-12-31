@@ -25,7 +25,7 @@ Ouvrir http://localhost:19400/projects/musees-en-regard/ ; l'API répond sous `a
 `./test.sh` construit les deux images, lance leurs tests, puis essaie deux imports, un import tué et un retour en arrière, sans contacter le producteur.
 Avec Node 24 ou plus, `cd web && npm ci && npx playwright install chromium`, puis `E2E=1 ./test.sh` ajoute le parcours dans un navigateur.
 `./scan.sh` cherche ensuite des secrets et des failles connues.
-La CI (`.github/workflows/ci.yml`) est écrite mais inactive ; son en-tête dit comment l'activer.
+La CI (`.github/workflows/ci.yml`) lance ces deux contrôles sur chaque demande de fusion. Elle ne publie rien ; son en-tête dit comment l'activer.
 
 ## Fonctionnement
 

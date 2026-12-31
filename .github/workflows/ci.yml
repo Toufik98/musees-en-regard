@@ -1,8 +1,7 @@
 name: CI
-# Inactive : lancée à la main, elle saute tous ses travaux. Pour l'activer, remplacer « workflow_dispatch: »
-# par « push: {branches: [main]} » et « pull_request: ». Une fusion sur main publiera et déploiera alors.
-# À définir dans le dépôt : secret DEPLOY_SSH_KEY, variable DEPLOY_KNOWN_HOSTS.
+# Contrôles seulement. Pour publier et déployer à chaque fusion, ajouter « push: {branches: [main]} ».
 on:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -14,7 +13,7 @@ env:
 jobs:
   # Contribution : aucun droit d'écriture, aucun secret.
   test:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

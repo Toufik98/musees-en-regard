@@ -1,6 +1,5 @@
 :8080 {
 	# musees-en-regard
-	encode zstd gzip
 	redir /projects/musees-en-regard /projects/musees-en-regard/ permanent
 	handle /projects/musees-en-regard/* {
 		uri strip_prefix /projects/musees-en-regard
