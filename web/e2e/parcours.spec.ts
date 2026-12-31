@@ -45,7 +45,7 @@ test("deux musées de même nom ou de même ville : chacun est nommé et disting
   for (const [a, b, first, second] of [
     ["6938102", "6938603", /^Musée des [Bb]eaux-[Aa]rts/, "Confluences"],
     ["1601501", "2923201", "(Angoulême)", "(Quimper)"],
-    ["1610201", "1610202", "(1610201)", "(1610202)"],
+    ["1729904", "1729905", "(1729904)", "(1729905)"],
   ] as const) {
     await open(page, link(a, b));
     await expect(answer(page)).toContainText(first);
