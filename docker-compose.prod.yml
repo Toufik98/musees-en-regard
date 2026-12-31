@@ -1,0 +1,51 @@
+# Production. Contrôlé par le serveur : seules les clés admises par nginx-infra passent.
+# Les noms de services et de conteneurs commencent par le slug, car edge est partagé.
+services:
+  musees-en-regard-api:
+    image: ghcr.io/toufik98/musees-en-regard-api:${TAG:?}
+    container_name: musees-en-regard-api
+    restart: unless-stopped
+    environment:
+      - APP_VERSION=${TAG:?}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 1
+    mem_limit: 256m
+    pids_limit: 200
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+    networks: [default, edge]
+    volumes: ['data:/data:ro']
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 6
+
+  # Tâche lancée par run-jobs sur le serveur : même image, seule à écrire dans data.
+  musees-en-regard-job-import:
+    image: ghcr.io/toufik98/musees-en-regard-api:${TAG:?}
+    command: [python, -m, app.importer]
+    profiles: [jobs]
+    environment:
+      # « sample » : l'extrait complet de l'image, sans réseau. test.sh s'en sert.
+      - SOURCE_URL=https://www.data.gouv.fr/api/1/datasets/r
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    cpus: 1
+    mem_limit: 512m
+    pids_limit: 200
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+    networks: [default]
+    volumes: ['data:/data']
+
+volumes:
+  data:
+
+networks:
+  edge:
+    external: true
