@@ -1,9 +1,12 @@
 /** Le face-à-face en HTML. Le build et le navigateur écrivent la même chose. */
-import { type Card, type Compare, type Lang, longest, type Museum, nameAt, type Side, type Year, yearOf } from "./data.ts";
-import { capital, count, fileName, percent, TEXT, yearNotes } from "./text.ts";
+import { type Card, type Compare, type Lang, longest, type Museum, nameAt, type Neighbour, type Side, type Year, yearOf } from "./data.ts";
+import { capital, count, evolution, fileName, freeCount, freeShare, label, type Notes, pairNotes, sentence, share, split, TEXT, yearNotes } from "./text.ts";
 
 export const escape = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+/** Un nom composé, « Miln-le-Rouzic », ne se coupe pas à ses traits d'union. Au-delà de 14 lettres, il le faut bien. */
+export const tied = (text: string): string =>
+  text.split(/([\p{L}\p{N}'’]+(?:-[\p{L}\p{N}'’]+)+)/u).map((part, i) => i % 2 && part.length <= 14 ? `<span class="tied">${escape(part)}</span>` : escape(part)).join("");
 const size = (value: number) => `${Math.round(value * 10_000) / 100}%`;
 
 /** Une année d'un musée : gratuit plein contre l'axe, payant hachuré vers l'extérieur, cadre vide sans donnée. */
@@ -15,14 +18,15 @@ export function bar(y: Year, side: Side, max: number): string {
 }
 const spoken = (y: Year, lang: Lang) => {
   const t = TEXT[lang];
-  return y.total === null ? (y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]) : `${t.entries(count(y.total, lang))}, ${t.freeShare(percent(y.free_share_pct!, lang))}`;
+  return y.total === null ? (y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]) : `${t.entries(count(y.total, lang))}, ${freeShare(y, lang)}`;
 };
 
 export function cartel(museum: Museum, year: number, lang: Lang): string {
   const { name } = nameAt(museum, year);
   const file = fileName(museum, year, lang);
-  const long = name.length > 44 ? " long" : name.length > 26 ? " medium" : "";
-  return `<h2 class="name${long}">${escape(capital(name))}</h2><p class="city">${escape(museum.city)}${museum.show_ref ? ` <span class="ref">${museum.ref}</span>` : ""}</p>`
+  const wide = Math.max(...name.split(" ").map((word) => word.length));
+  const long = name.length > 44 || wide > 13 ? " long" : name.length > 26 || wide > 11 ? " medium" : "";
+  return `<h2 class="name${long}">${tied(capital(name))}</h2><p class="city">${tied(museum.city)}${museum.show_ref ? ` <span class="ref">${museum.ref}</span>` : ""}</p>`
     + (file ? `<p class="file">${escape(file)}</p>` : "") + `<p class="domains">${escape(museum.domains.join(", "))}</p>`;
 }
 
@@ -30,27 +34,28 @@ export function rows(pair: Compare, chosen: number, lang: Lang): string {
   const max = longest(pair);
   return pair.a.years.map(({ year }) => {
     const [a, b] = [yearOf(pair.a, year), yearOf(pair.b, year)];
-    const figures = (y: Year) => `<span class="figures">${y.total === null ? `<span class="none">${TEXT[lang].empty}</span>` : `<b>${count(y.total, lang)}</b> <span>${percent(y.free_share_pct!, lang)}</span>`}</span>`;
+    const figures = (y: Year) => `<span class="figures">${y.total === null ? `<span class="none">${TEXT[lang].empty}</span>` : `<b>${count(y.total, lang)}</b> <span${y.free === 0 ? ' class="nil"' : ""}>${share(y, lang)}</span>`}</span>`;
     const mark = (y: Year) => (y.state === "usable" && y.notes.length ? "*" : "");
-    return `<label class="row"><input type="radio" name="annee" value="${year}"${year === chosen ? " checked" : ""} aria-label="${escape(`${year}. ${pair.a.city} : ${spoken(a, lang)}. ${pair.b.city} : ${spoken(b, lang)}`)}">`
+    return `<label class="row"><input type="radio" name="annee" value="${year}"${year === chosen ? " checked" : ""} aria-label="${escape(`${year}. ${label(pair, "a", year)} : ${spoken(a, lang)}. ${label(pair, "b", year)} : ${spoken(b, lang)}`)}">`
       + `<span class="half a">${figures(a)}${bar(a, "a", max)}</span><span class="year">${year}<i>${mark(a) || mark(b)}</i></span><span class="half b">${bar(b, "b", max)}${figures(b)}</span></label>`;
   }).join("");
 }
 
-export function reading(museum: Museum, year: number, lang: Lang): string {
+export function reading(museum: Museum, year: number, lang: Lang, others: Neighbour[] = []): string {
   const t = TEXT[lang], y = yearOf(museum, year);
-  const notes = yearNotes(y, lang);
+  const notes = yearNotes(y, lang, nameAt(museum, year).name, others);
   return `<p class="when">${year}</p>` + (y.total === null ? `<p class="total none">${y.state === "no_data" ? t.empty : ""}</p>`
-    : `<p class="total">${count(y.total, lang)}</p><p>${lang === "fr" ? "entrées déclarées" : "reported admissions"}</p><p><strong>${t.freeShare(percent(y.free_share_pct!, lang))}</strong></p><p>${t.split(count(y.free!, lang), count(y.paid!, lang))}</p>`)
+    : `<p class="total">${count(y.total, lang)}</p><p>${lang === "fr" ? "entrées déclarées" : "reported admissions"}</p><p><strong>${capital(freeShare(y, lang))}</strong></p><p>${split(y, lang)}</p>`)
     + (notes.length ? `<ul class="notes">${notes.map((n) => `<li>${escape(n)}</li>`).join("")}</ul>` : "");
 }
 
 /** Toutes les valeurs exactes de la paire, états compris. */
 export function table(pair: Compare, lang: Lang): string {
   const t = TEXT[lang];
-  const names = (["a", "b"] as const).map((side) => `${pair[side].city}${pair[side].show_ref || pair.a.city === pair.b.city ? ` ${pair[side].ref}` : ""}`);
+  const last = pair.a.years.at(-1)!.year;
+  const names = (["a", "b"] as const).map((side) => label(pair, side, last));
   const cells = (y: Year) => y.total === null ? `<td colspan="4">${y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]}</td>`
-    : `<td>${count(y.total, lang)}</td><td>${count(y.free!, lang)}</td><td>${count(y.paid!, lang)}</td><td>${percent(y.free_share_pct!, lang)}</td>`;
+    : `<td>${count(y.total, lang)}</td><td>${freeCount(y, lang)}</td><td>${count(y.paid!, lang)}</td><td>${share(y, lang)}</td>`;
   return `<thead><tr><th rowspan="2" scope="col">${t.year}</th>${names.map((name) => `<th colspan="4" scope="colgroup">${escape(name)}</th>`).join("")}</tr><tr>${names.map(() => t.columns.map((c) => `<th scope="col">${c}</th>`).join("")).join("")}</tr></thead>`
     + `<tbody>${pair.a.years.map((y) => `<tr><th scope="row">${y.year}</th>${cells(y)}${cells(yearOf(pair.b, y.year))}</tr>`).join("")}</tbody>`;
 }
@@ -59,7 +64,7 @@ export interface Similar {
   empty_because: "no_domain" | "no_usable_year" | "no_match" | null;
   museums: { ref: string; name: string; city: string; show_ref: boolean; shared_domains: string[]; shared_years: number; last_shared_year: number; total: number }[];
 }
-const place = (m: { city: string; show_ref: boolean; ref: string }) => escape(m.city) + (m.show_ref ? ` ${m.ref}` : "");
+const place = (m: { city: string; show_ref: boolean; ref: string }) => tied(m.city) + (m.show_ref ? ` ${m.ref}` : "");
 
 /** Un cadre du mur : la silhouette du musée, à sa propre échelle, tournée comme de son côté du face-à-face. */
 export function frame(card: Card, years: number[], side: Side, hung: "here" | "facing" | null, lang: Lang): string {
@@ -73,8 +78,29 @@ export function frame(card: Card, years: number[], side: Side, hung: "here" | "f
   }).join("");
   const more = [t.usableYears(card.usable_years, years.length), card.linked ? t.isLinked : "", hung === "here" ? t.hungHere : hung === "facing" ? t.hungFacing : ""].filter(Boolean);
   return `<button type="button" class="frame" data-ref="${card.ref}" tabindex="-1"${hung ? ' aria-disabled="true"' : ""}><svg class="shape" height="${years.length * STEP}" aria-hidden="true">${bars}</svg>`
-    + `<span class="who">${escape(capital(card.name))}</span><span class="where">${place(card)}</span>${card.file_name ? `<span class="what">${escape(t.named(card.file_name))}</span>` : ""}<span class="what">${more.join(". ")}</span></button>`;
+    + `<span class="who">${tied(capital(card.name))}</span><span class="where">${place(card)}</span>${card.file_name ? `<span class="what">${escape(t.named(capital(card.file_name)))}</span>` : ""}<span class="what">${more.join(". ")}</span></button>`;
 }
 export function similar(m: Similar["museums"][number], lang: Lang): string {
-  return `<li><button type="button" class="ticket" data-ref="${m.ref}"><span class="who">${escape(capital(m.name))}</span><span class="where">${place(m)}</span><span class="what">${escape(m.shared_domains.join(", "))}</span><span class="what">${TEXT[lang].similarLine(m.shared_years, m.last_shared_year, count(m.total, lang))}</span></button></li>`;
+  return `<li><button type="button" class="ticket" data-ref="${m.ref}"><span class="who">${tied(capital(m.name))}</span><span class="where">${place(m)}</span><span class="what">${escape(m.shared_domains.join(", "))}</span><span class="what">${TEXT[lang].similarLine(m.shared_years, m.last_shared_year, count(m.total, lang))}</span></button></li>`;
+}
+
+/** Les réserves, regroupées par musée : le nom une fois, puis ce qu'il faut en savoir. */
+export function remarks({ both, museums }: Notes): string {
+  return museums.map((m) => `<li><strong>${tied(m.name)}</strong><ul>${m.notes.map((n) => `<li>${tied(n)}</li>`).join("")}</ul></li>`).join("") + both.map((n) => `<li>${tied(n)}</li>`).join("");
+}
+
+/** Tout ce qui change avec la paire ou l'année, par identifiant. Écrit d'un coup : une erreur ici laisse la page comme elle était. */
+export function page(pair: Compare, year: number, lang: Lang): Record<string, string> {
+  const t = TEXT[lang];
+  return {
+    phrase: tied(sentence(pair, year, lang)),
+    "cartel-a": cartel(pair.a, year, lang),
+    "cartel-b": cartel(pair.b, year, lang),
+    "lecture-a": reading(pair.a, year, lang, pair.others),
+    "lecture-b": reading(pair.b, year, lang, pair.others),
+    couverture: `<strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${tied(evolution(pair, lang))}`,
+    echelle: escape(`${t.scale(count(longest(pair), lang))} ${t.disrupted}`),
+    reserves: remarks(pairNotes(pair, lang)),
+    valeurs: table(pair, lang),
+  };
 }

@@ -1,7 +1,7 @@
 /** L'affiche : un SVG autonome au format A3 portrait, dessiné dans le navigateur du visiteur, sans serveur.
  * Repère de 1000 sur 1414. Les lettres sont embarquées : le fichier s'ouvre et s'imprime partout pareil. */
 import { type Compare, type Lang, longest, nameAt, type Side, yearOf } from "./data.ts";
-import { capital, count, evolution, list, longDate, pairNotes, percent, sentence, TEXT } from "./text.ts";
+import { capital, claimIn, count, evolution, evolutionOf, freeShare, label, list, longDate, pairNotes, sentence, share, TEXT } from "./text.ts";
 import { escape } from "./view.ts";
 
 export const WIDTH = 1000, HEIGHT = 1414;
@@ -44,27 +44,41 @@ export function poster(pair: Compare, options: PosterOptions): string {
   // Réserves et source : posées depuis le bas, le dessin prend la place qui reste.
   const FRAME = 30, BAND = 124, floor = HEIGHT - BAND;
   const states = new Set([...pair.a.years, ...pair.b.years].map((y) => y.state));
-  const remarks = [
+  const notes = pairNotes(pair, lang);
+  const general = [
     `${t.unit} ${t.noEffect}`,
     ...(states.has("no_data") ? [`${fr ? "Cadre vide\u00a0: sans donnée." : "Empty frame: no data."} ${t.noReason}`] : []),
     ...(years.some((y) => y.year === 2020 || y.year === 2021) ? [t.disrupted] : []),
-    ...pairNotes(pair, lang),
+    ...notes.both,
     ...(options.sample ? [t.sample] : []),
   ];
-  const set15 = remarks.flatMap((remark) => wrap(remark, 860, (s) => measure(s, "text", 15.5, 400)));
-  // Beaucoup de réserves : un corps plus petit, encore lisible sur une page A4.
-  const small = set15.length > 7 ? 13.5 : 15.5, leading = small * 1.36;
-  const lines = small === 15.5 ? set15 : remarks.flatMap((remark) => wrap(remark, 860, (s) => measure(s, "text", small, 400)));
+  // Les réserves d'un musée se suivent sous son nom, écrit une fois.
+  const flow = (text: string, width: number, body: number, weight = 400) => text ? wrap(text, width, (s) => measure(s, "text", body, weight)) : [];
+  const layout = (body: number) => [
+    ...notes.museums.flatMap((m) => [
+      ...flow(m.name, 860, body, 600).map((line) => ({ line, style: `font-weight="600" fill="${COLOUR[m.side]}"` })),
+      ...flow(m.notes.join(" "), 860, body).map((line) => ({ line, style: 'fill="#444"' })),
+    ]),
+    ...flow(general.join(" "), 860, body).map((line) => ({ line, style: 'fill="#444"' })),
+  ];
+  // Beaucoup de réserves : un corps plus petit, encore lisible sur une page A4, et des noms moins hauts.
+  const dense = layout(15.5).length > 7, small = dense ? 13.5 : 15.5, leading = small * 1.36;
+  const lines = layout(small);
   const notesTop = floor - 34 - (lines.length - 1) * leading;
-  const claim = wrap(sentence(pair, year, lang), 860, (s) => measure(s, "text", 30, 600));
-  const change = wrap(evolution(pair, lang), 860, (s) => measure(s, "text", 19, 400));
-  const claimTop = notesTop - 44 - change.length * 26 - claim.length * 38;
+
+  // Le chiffre de chaque musée, sous ses barres : son nom, sa part gratuite, son évolution.
+  const claims = (["a", "b"] as const).map((side) => [
+    ...flow(label(pair, side, year), 412, 17, 600).map((line) => ({ line, size: 17, step: 24, style: `font-weight="600" fill="${COLOUR[side]}"` })),
+    ...flow(claimIn(yearOf(pair[side], year), lang), 412, 23, 600).map((line) => ({ line, size: 23, step: 30, style: `font-weight="600" fill="${INK}"` })),
+    ...flow(evolutionOf(pair, side, lang), 412, 16, 400).map((line) => ({ line, size: 16, step: 22, style: `fill="${INK}"` })),
+  ]);
+  const claimTop = notesTop - 34 - Math.max(...claims.map((c) => c.reduce((sum, l) => sum + l.step, 0)));
 
   out.push(`<rect width="${WIDTH}" height="${HEIGHT}" fill="${WALL}"/>`, `<rect x="${FRAME}" y="${FRAME}" width="${WIDTH - 2 * FRAME}" height="${floor - FRAME}" fill="#fff"/>`);
 
   // Les deux noms, de part et d'autre de l'axe.
   const half = 394;
-  const names = (["a", "b"] as const).map((side) => fit(capital(nameAt(pair[side], year).name), half, 250, measure));
+  const names = (["a", "b"] as const).map((side) => fit(capital(nameAt(pair[side], year).name), half, dense ? 180 : 250, measure));
   const size = Math.min(names[0]!.size, names[1]!.size);
   // Même corps des deux côtés, sauf si l'un des noms est bien plus long. Le bloc le plus haut part du haut de la feuille.
   const set = names.map(({ size: full }, i) => {
@@ -81,8 +95,10 @@ export function poster(pair: Compare, options: PosterOptions): string {
 
   // Une ligne par année.
   const top = base + 84, step = Math.min(74, (claimTop - 78 - top) / years.length), thick = step * 0.72, max = longest(pair);
+  // « aucune déclarée » est plus long qu'un pourcentage.
+  const wordy = [...pair.a.years, ...pair.b.years].some((y) => y.free === 0);
   // Lignes serrées : le total et la part passent sur une seule ligne, à côté de barres plus courtes.
-  const tight = thick < 36, LONG = tight ? 215 : 290;
+  const tight = thick < 36, LONG = tight ? (wordy ? 175 : 215) : wordy ? 260 : 290;
   years.forEach(({ year: y }, i) => {
     const at = top + i * step, middle = at + thick / 2;
     out.push(text(500, middle + 8, String(y), 23, `font-weight="600" text-anchor="middle" fill="${INK}"`));
@@ -100,13 +116,13 @@ export function poster(pair: Compare, options: PosterOptions): string {
       if (all - free > 0) out.push(box(free, all - free, `fill="url(#h${side})" stroke="${COLOUR[side]}" stroke-width="1.5"`));
       if (free > 0) out.push(box(0, free, `fill="${COLOUR[side]}" stroke="${COLOUR[side]}" stroke-width="1.5"`));
       const edge = start + dir * (all + 12);
-      const marked = entry.notes.some((n) => n !== "identical_total") ? "*" : "";
+      const marked = entry.notes.length ? "*" : "";
       if (tight) {
         const total = count(entry.total, lang) + marked, gap = measure(total, "text", 17, 600) + 9;
-        out.push(text(edge, middle + 6, total, 17, `font-weight="600" fill="${INK}"${anchor}`), text(edge + dir * gap, middle + 6, percent(entry.free_share_pct!, lang), 14.5, `fill="${COLOUR[side]}" font-weight="600"${anchor}`));
+        out.push(text(edge, middle + 6, total, 17, `font-weight="600" fill="${INK}"${anchor}`), text(edge + dir * gap, middle + 6, share(entry, lang), 14.5, `fill="${COLOUR[side]}" font-weight="600"${anchor}`));
         continue;
       }
-      out.push(text(edge, middle - 1, count(entry.total, lang) + marked, 19, `font-weight="600" fill="${INK}"${anchor}`), text(edge, middle + 16, percent(entry.free_share_pct!, lang), 15.5, `fill="${COLOUR[side]}" font-weight="600"${anchor}`));
+      out.push(text(edge, middle - 1, count(entry.total, lang) + marked, 19, `font-weight="600" fill="${INK}"${anchor}`), text(edge, middle + 16, share(entry, lang), 15.5, `fill="${COLOUR[side]}" font-weight="600"${anchor}`));
     }
   });
 
@@ -122,9 +138,11 @@ export function poster(pair: Compare, options: PosterOptions): string {
     x += widths[i]!;
   });
 
-  claim.forEach((line, i) => out.push(text(70, claimTop + 26 + i * 38, line, 30, `font-weight="600" fill="${INK}"`)));
-  change.forEach((line, i) => out.push(text(70, claimTop + 26 + claim.length * 38 + i * 26, line, 19, `fill="${INK}"`)));
-  lines.forEach((line, i) => out.push(text(70, notesTop + i * leading, line, small, `fill="#444"`)));
+  claims.forEach((column, i) => {
+    let y = claimTop;
+    for (const { line, size, step, style } of column) out.push(text(i ? 518 : 70, (y += step) - 6, line, size, style));
+  });
+  lines.forEach(({ line, style }, i) => out.push(text(70, notesTop + i * leading, line, small, style)));
 
   // Le cartel, sur le mur.
   const { period } = pair.poster;
@@ -141,12 +159,12 @@ export function poster(pair: Compare, options: PosterOptions): string {
 /** Le même contenu, en texte : pour qui ne voit pas l'image. */
 export function posterText(pair: Compare, options: Pick<PosterOptions, "lang" | "address" | "sample">): string[] {
   const { lang } = options;
-  const t = TEXT[lang], fr = lang === "fr", year = pair.shared_years.at(-1)!;
+  const t = TEXT[lang], fr = lang === "fr", year = pair.shared_years.at(-1)!, notes = pairNotes(pair, lang);
   const line = (side: Side) => {
     const m = pair[side];
-    return `${capital(nameAt(m, year).name)}, ${m.city}${fr ? "\u00a0" : ""}: ${m.years.map((y) => `${y.year}, ${y.total === null ? (y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]).toLowerCase() : `${count(y.total, lang)} (${t.freeShare(percent(y.free_share_pct!, lang))})`}`).join(" ; ")}.`;
+    return `${capital(nameAt(m, year).name)}, ${m.city}${fr ? "\u00a0" : ""}: ${m.years.map((y) => `${y.year}, ${y.total === null ? (y.state === "no_data" ? t.empty : t[y.state as "inconsistent" | "duplicate"]).toLowerCase() : `${count(y.total, lang)} (${freeShare(y, lang)})`}`).join(" ; ")}.`;
   };
   const empty = list([...new Set([...pair.a.years, ...pair.b.years].filter((y) => y.state === "no_data").map((y) => y.year))].sort(), lang);
-  return [line("a"), line("b"), sentence(pair, year, lang), evolution(pair, lang), `${t.coverage(pair.coverage.shared, pair.coverage.total)}.`, empty ? `${t.empty}${fr ? "\u00a0" : ""}: ${empty}. ${t.noReason}` : "", `${t.unit} ${t.noEffect}`, t.disrupted, ...pairNotes(pair, lang),
+  return [line("a"), line("b"), sentence(pair, year, lang), evolution(pair, lang), `${t.coverage(pair.coverage.shared, pair.coverage.total)}.`, empty ? `${t.empty}${fr ? "\u00a0" : ""}: ${empty}. ${t.noReason}` : "", `${t.unit} ${t.noEffect}`, t.disrupted, ...notes.museums.map((m) => `${m.name}${fr ? "\u00a0" : ""}: ${m.notes.join(" ")}`), ...notes.both,
     options.sample ? t.sample : "", t.credit(longDate(pair.poster.file_date, lang)), options.address].filter(Boolean);
 }

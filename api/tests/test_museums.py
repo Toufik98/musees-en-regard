@@ -137,9 +137,40 @@ def test_every_museum_can_be_named(full):
     # Sans nom dans le fichier : celui du classeur.
     assert (found["5746303"]["name"], found["6249801"]["name"]) == ("Centre Pompidou de Metz", "Louvre-Lens")
     assert found["7510507"]["name"].startswith("Galerie de Botanique")
-    # Même nom et même ville : il faut afficher la référence. Les noms corrigés suffisent à distinguer Carnavalet.
-    assert found["1610201"]["show_ref"] and found["1610202"]["show_ref"] and not found["7510307"]["show_ref"]
+    # Même nom et même ville : il faut afficher la référence. Seul Rochefort reste ainsi, faute de nom dans le classeur.
+    assert {museum["ref"] for museum in full[0] if museum["show_ref"]} == {"1729904", "1729905"}
     assert len({(m["name"], m["city"], m["ref"] if m["show_ref"] else "") for m in full[0]}) == 1246
+
+
+RENAMED = {"7511201": "Aquarium tropical", "7511203": "Établissement public de la Porte Dorée", "1610202": "Musée des Arts du Cognac",
+           "3018907": "Musée des Cultures Taurines", "4900704": "Galerie David d'Angers", "5763101": "Jardin d'Hiver, Musée de la Faïence",
+           "1038702": "Musée historique de Troyes", "6938602": "Muséum d'histoire naturelle", "7510403": "Crypte archéologique", "7511402": "Les Catacombes",
+           # Autre ville que leur musée de rattachement, qui leur prêtait aussi son nom.
+           "1307901": "Musée de l'Uniforme", "2926101": "Écomusée des monts d'Arrée - Maison Cornec", "4417501": "Musée du Chaume",
+           "9204802": "Musée-Atelier Rodin"}
+
+
+def test_no_line_borrows_the_name_of_another(full, monkeypatch):
+    """Même nom qu'une ligne de la même ville ou reliée, autre nom dans le classeur : la ligne doit être relue dans noms.csv."""
+    assert full[1]["names_to_review"] == []
+    found = {museum["ref"]: museum for museum in full[0]}
+    for ref, name in RENAMED.items():
+        assert found[ref]["name"].startswith(name) and found[ref]["file_name"] and not found[ref]["names"][-1]["in_file"], ref
+    # Sans la relecture, la règle retrouve ces lignes et celles dont le nom est gardé exprès.
+    kept = museums.reviewed("regroupements")
+    monkeypatch.setattr(museums, "reviewed", lambda name: kept if name == "regroupements" else [])
+    assert set(museums.build(*map(sample, PARTS), 2026)[1]["names_to_review"]) == {
+        *RENAMED, "1038703", "1610201", "4900701", "5763102", "7511202", "2903801", "7510703", "8313704"}
+
+
+def test_reviewed_names_say_what_they_do(full):
+    """« gardé » : exactement le nom du fichier. « remplacé » : un autre. Le nom cité en source est bien celui du classeur."""
+    found = {museum["ref"]: museum for museum in full[0]}
+    workbook = {row["ref"]: row["name"] for row in museums.read(sample("workbook"), ["ref", "name"])}
+    for row in museums.reviewed("noms"):
+        segment = next(name for name in found[row["ref"]]["names"] if name["name"] == row["nom"])
+        assert segment["in_file"] is {"gardé": True, "remplacé": False}[row["decision"]], row
+        assert row["source"].startswith(("CSV : ", f"classeur 2001-2016 : « {workbook[row['ref']]} »")), row
 
 
 def test_cities_and_regions(full):

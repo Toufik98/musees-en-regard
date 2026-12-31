@@ -1,9 +1,8 @@
 import { API, get, Refused, ROOT } from "./api.ts";
-import type { Compare, Lang, Meta, Side } from "./data.ts";
-import { longest } from "./data.ts";
+import type { Compare, Lang, Meta, Museum, Side } from "./data.ts";
 import { decode, withYear } from "./link.ts";
 import type { Measure } from "./poster.ts";
-import { count, evolution, longDate, pairNotes, sentence, TEXT } from "./text.ts";
+import { longDate, TEXT } from "./text.ts";
 import * as view from "./view.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -15,36 +14,53 @@ let meta: Meta | null = null;
 let notice = "";
 let retry: (() => void) | null = null;
 
-function render(): void {
-  $("phrase").textContent = sentence(pair, year, lang);
-  $("etat").innerHTML = [meta?.stale ? t.stale(longDate(meta.checked_at, lang)) : "", meta?.sample ? t.sample : "", notice].filter(Boolean).join(" ");
-  for (const side of ["a", "b"] as Side[]) {
-    $(`cartel-${side}`).innerHTML = view.cartel(pair[side], year, lang);
-    $(`lecture-${side}`).innerHTML = view.reading(pair[side], year, lang);
-  }
-  $("couverture").innerHTML = `<strong>${t.coverage(pair.coverage.shared, pair.coverage.total)}.</strong> ${view.escape(evolution(pair, lang))}`;
-  $("echelle").textContent = `${t.scale(count(longest(pair), lang))} ${t.disrupted}`;
-  $("reserves").innerHTML = pairNotes(pair, lang).map((n) => `<li>${view.escape(n)}</li>`).join("");
+let picked = false;
+
+/** Tout est calculé avant la première écriture : si un texte échoue, la page garde l'état d'avant, complet, avec son lien et son CSV. */
+function show(next: Compare, wanted: number | null, said = notice, again = retry, push = false): void {
+  const known = next.a.years.map((y) => y.year);
+  const chosen = wanted !== null && known.includes(wanted) ? wanted : next.shared_years.at(-1) ?? known.at(-1)!;
+  const html = view.page(next, chosen, lang);
+  if (next !== pair) html.annees = view.rows(next, chosen, lang);
+  html.etat = view.escape([meta?.stale ? t.stale(longDate(meta.checked_at, lang)) : "", meta?.sample ? t.sample : "", said].filter(Boolean).join(" "));
+  const csv = new URL(`compare.csv?a=${next.a.ref}&b=${next.b.ref}`, API).href;
+  const query = withYear(next.poster.link, chosen);
+
+  // Un visiteur au clavier est peut-être sur une année : ses boutons vont être remplacés, il doit y rester.
+  const inside = $("annees").contains(document.activeElement);
+  for (const [id, content] of Object.entries(html)) $(id).innerHTML = content;
+  if (html.annees && inside) radio(chosen).focus();
+  [pair, year, notice, retry] = [next, chosen, said, again];
   $("reessayer").hidden = !retry;
-  $("valeurs").innerHTML = view.table(pair, lang);
   $<HTMLButtonElement>("faire").disabled = !pair.shared_years.length;
-  $<HTMLAnchorElement>("csv").href = new URL(`compare.csv?a=${pair.a.ref}&b=${pair.b.ref}`, API).href;
-  const query = withYear(pair.poster.link, year);
-  history.replaceState(null, "", location.pathname + query);
+  $<HTMLAnchorElement>("csv").href = csv;
   $<HTMLAnchorElement>("langue").search = query;
+  try {
+    // Le retour du navigateur rend la paire précédente.
+    if (push) history.pushState(null, "", location.pathname + query);
+    else history.replaceState(null, "", location.pathname + query);
+  } catch { /* Safari refuse plus de 100 adresses en 30 secondes : la suivante sera juste. */ }
 }
-/** Les lignes ne sont réécrites que pour une autre paire : le bouton radio garde ainsi le focus. */
-function show(next: Compare, wanted: number | null): void {
-  pair = next;
-  const known = pair.a.years.map((y) => y.year);
-  year = wanted !== null && known.includes(wanted) ? wanted : pair.shared_years.at(-1) ?? known.at(-1)!;
-  $("annees").innerHTML = view.rows(pair, year, lang);
-  render();
-}
+const radio = (y: number) => document.querySelector<HTMLInputElement>(`#annees [value="${y}"]`)!;
 $("annees").addEventListener("change", (event) => {
-  year = Number((event.target as HTMLInputElement).value);
-  render();
+  picked = true;
+  try {
+    show(pair, Number((event.target as HTMLInputElement).value));
+  } catch (error) {
+    console.error(error);
+    radio(year).checked = true;
+  }
 });
+
+/** Une paire, avec le nom des musées que l'API ne cite que par leur référence. */
+async function compare(a: string, b: string): Promise<Compare> {
+  const next = await get<Compare>(`compare?a=${a}&b=${b}`);
+  const here = [next.a, next.b];
+  const cited = new Set(here.flatMap((m) => m.years.flatMap((y) => y.identical_total_with)).filter((ref) => !here.some((m) => m.ref === ref)));
+  const others = await Promise.all([...cited].map((ref) => get<Museum>(`museums/${ref}`).catch(() => null)));
+  next.others = [...here, ...others.filter((m) => m !== null)];
+  return next;
+}
 
 // ------------------------------------------------------------------ affiche
 let drawn: { svg: Blob; name: string } | null = null;
@@ -62,6 +78,8 @@ let embedded: Promise<{ name: string; text: string }> | null = null;
 $("faire").addEventListener("click", async () => {
   const dialog = $<HTMLDialogElement>("affiche");
   $("affiche-etat").textContent = t.loading;
+  // À la fermeture, le navigateur rend le focus à ce bouton.
+  $("faire").focus();
   dialog.showModal();
   document.body.classList.add("printing");
   try {
@@ -116,7 +134,7 @@ $("png").addEventListener("click", async () => {
 });
 $("imprimer").addEventListener("click", () => print());
 $("fermer").addEventListener("click", () => $<HTMLDialogElement>("affiche").close());
-$("affiche").addEventListener("close", () => { document.body.classList.remove("printing"); $("faire").focus(); });
+$("affiche").addEventListener("close", () => document.body.classList.remove("printing"));
 
 $("copier").addEventListener("click", async () => {
   const url = location.origin + location.pathname + withYear(pair.poster.link, year);
@@ -140,11 +158,11 @@ document.querySelector(".duel")!.addEventListener("click", async (event) => {
   const { openWall } = await import("./wall.ts");
   const facing = side === "a" ? "b" : "a";
   openWall({ side, here: pair[side], facing: pair[facing], lang, meta, hang: async (ref) => {
-    const next = await get<Compare>(side === "a" ? `compare?a=${ref}&b=${pair.b.ref}` : `compare?a=${pair.a.ref}&b=${ref}`);
-    [notice, retry] = ["", null];
-    // Le retour du navigateur rend la paire précédente.
-    history.pushState(null, "", location.href);
-    show(next, year);
+    const next = await (side === "a" ? compare(ref, pair.b.ref) : compare(pair.a.ref, ref));
+    show(next, year, "", null, true);
+    // Un chargement encore en route ne doit pas remplacer ce choix.
+    turn++;
+    document.querySelector(".duel")!.removeAttribute("aria-busy");
     $("lien-etat").textContent = "";
     $("lien").hidden = true;
   } });
@@ -152,37 +170,36 @@ document.querySelector(".duel")!.addEventListener("click", async (event) => {
 
 // ------------------------------------------------------------------ départ
 const FIRST = { a: pair.a.ref, b: pair.b.ref };
+let turn = 0;
 /** Un musée absent du fichier : l'autre reste, avec un comparable en face, ou à défaut un musée de départ. */
-async function replace(a: string, b: string, unknown: string[]): Promise<Compare> {
+async function replace(a: string, b: string, unknown: string[]): Promise<{ next: Compare; said: string }> {
   const lost = { a: unknown.includes(a), b: unknown.includes(b) };
-  if (lost.a === lost.b) {
-    notice = t.goneBoth;
-    return await get<Compare>(`compare?a=${FIRST.a}&b=${FIRST.b}`);
-  }
+  if (lost.a === lost.b) return { next: await compare(FIRST.a, FIRST.b), said: t.goneBoth };
   const kept = lost.a ? b : a;
   const found = await get<view.Similar>(`museums/${kept}/similar?limit=1`);
   const other = found.museums[0]?.ref ?? (kept === FIRST.a ? FIRST.b : FIRST.a);
-  notice = t.goneReplaced(lost.a ? a : b);
-  return await get<Compare>(lost.a ? `compare?a=${other}&b=${kept}` : `compare?a=${kept}&b=${other}`);
+  return { next: await (lost.a ? compare(other, kept) : compare(kept, other)), said: t.goneReplaced(lost.a ? a : b) };
 }
 async function load(): Promise<void> {
-  const link = decode(location.search);
+  const link = decode(location.search), mine = ++turn;
   const wanted = link && link !== "broken" && link.a !== link.b ? link : null;
-  [notice, retry] = [link && !wanted ? t.broken : "", null];
   const { a, b } = wanted ?? FIRST;
+  picked = false;
   document.querySelector(".duel")!.setAttribute("aria-busy", "true");
   try {
-    const [found, next] = await Promise.all([meta ?? get<Meta>("meta"), get<Compare>(`compare?a=${a}&b=${b}`).catch((error) => {
+    const [found, { next, said }] = await Promise.all([meta ?? get<Meta>("meta"), compare(a, b).then((next) => ({ next, said: wanted || !link ? "" : link === "broken" ? t.broken : t.same }), (error) => {
       if (error instanceof Refused && error.detail.code === "unknown_museum") return replace(a, b, error.detail.unknown ?? []);
       throw error;
     })]);
     meta = found;
-    if (wanted?.revision && !notice && wanted.revision !== next.revision) notice = t.revised;
-    show(next, wanted?.year ?? null);
-  } catch {
+    if (mine !== turn) return;
+    // Une année choisie pendant l'attente l'emporte sur celle du lien.
+    show(next, picked ? year : wanted?.year ?? null, said || (wanted?.revision && wanted.revision !== next.revision ? t.revised : ""), null);
+  } catch (error) {
+    console.error(error);
+    if (mine !== turn) return;
     // L'adresse demandée reste dans la barre : Réessayer repart d'elle.
-    notice = t.error;
-    retry = () => void load();
+    [notice, retry] = [t.error, () => void load()];
     $("etat").textContent = notice;
     $("reessayer").hidden = false;
   }

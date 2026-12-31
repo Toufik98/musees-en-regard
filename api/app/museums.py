@@ -186,6 +186,22 @@ def naming(ref: str, years: list[int], in_file: str, in_workbook: str) -> dict:
     return {"name": names[-1]["name"], "file_name": in_file if in_file and not names[-1]["in_file"] else None, "names": names}
 
 
+def names_to_review(by_ref: dict[str, list[dict]], old: dict[str, dict]) -> list[str]:
+    """Lignes que le classeur nomme autrement et que personne n'a relues dans noms.csv, parmi celles qui portent le même nom
+    qu'une autre de la même ville, ou qu'une ligne reliée (lien ou fiche Muséofile commune) de n'importe quelle ville."""
+    shared, known = defaultdict(set), {row["ref"] for row in reviewed("noms")}
+    names = {ref: plain(latest(rows, "name")) for ref, rows in by_ref.items()}
+    for ref, rows in by_ref.items():
+        shared[names[ref], "city", plain(latest(rows, "city"))].add(ref)
+        for row in rows:
+            if row["sheet"]:
+                shared[names[ref], "sheet", row["sheet"]].add(ref)
+            if row["link"] and names.get(row["link"]) == names[ref]:
+                shared[names[ref], "link", row["link"]] |= {ref, row["link"]}
+    return sorted({ref for (name, *_), refs in shared.items() if name and len(refs) > 1 for ref in refs
+                   if ref not in known and plain(old.get(ref, {}).get("name", "")) not in ("", name)})
+
+
 def latest(rows: list[dict], key: str) -> str:
     return next((row[key] for row in reversed(rows) if row[key]), "")
 
@@ -307,7 +323,8 @@ def build(attendance: bytes, catalogue: bytes, workbook: bytes, this_year: int) 
         "rows": len(rows), "museums": len(museums), "usable": sum(row["usable"] for row in coverage), "catalogue": len(domains), "workbook": len(old),
         "years": years, "complete_museums": sum(museum["usable_years"] == len(years) for museum in museums), "coverage": coverage,
         "findings": findings(museums, years), "regions": counted(museum["region"] for museum in museums),
-        "domains": counted(domain for museum in museums for domain in museum["domains"]), "domain_corrections": corrections, "groupings": groupings}
+        "domains": counted(domain for museum in museums for domain in museum["domains"]), "domain_corrections": corrections, "groupings": groupings,
+        "names_to_review": names_to_review(by_ref, old)}
 
 
 # ------------------------------------------------------------------ deux musées

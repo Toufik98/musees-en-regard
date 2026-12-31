@@ -1,6 +1,6 @@
 /** Page de méthode. Les constats suivent chaque import : le build écrit les derniers connus, refresh.ts les met à jour. */
 import type { Lang, Meta } from "./data.ts";
-import { count, longDate, percent, signed } from "./text.ts";
+import { count, longDate, percent, signed, WIDE } from "./text.ts";
 import { escape } from "./view.ts";
 
 const items = (all: string[]) => `<ul>${all.map((s) => `<li>${s}</li>`).join("")}</ul>`;
@@ -11,26 +11,26 @@ const tied = (html: string) => html.replace(/« /g, "«\u00a0").replace(/ ([»:;
 export function method(meta: Meta, lang: Lang): string {
   const fr = lang === "fr", n = (value: number) => count(value, lang), p = (value: number) => percent(value, lang);
   const { since_2019: since, free_share, size } = meta.findings;
-  const share = free_share.at(-1)!;
+  const share = free_share.at(-1);
   const [first, last] = [meta.years[0]!, meta.years.at(-1)!];
-  const date = (key: keyof Meta["files"]) => longDate(meta.files[key].published_at, lang);
+  const date = (key: string) => { const known = longDate(meta.files[key]!.published_at, lang); return known && (fr ? `, fichier du ${known}` : `, file dated ${known}`); };
   // Calcul fait à la main pour ces deux années seulement : il disparaît si le fichier avance.
-  const national = since.from === 2019 && since.to === 2024;
-  const source = (key: keyof Meta["files"], name: string) => `<a href="${escape(meta.files[key].page)}">${name}</a>`;
+  const national = since?.from === 2019 && since.to === 2024;
+  const source = (key: string, name: string) => `<a href="${escape(meta.files[key]!.page)}">${name}</a>`;
   const corrections = `<div class="scroll" tabindex="0" role="region" aria-label="${fr ? "Domaines corrigés" : "Corrected domains"}"><table><thead><tr><th scope="col">${fr ? "Dans le catalogue" : "In the catalogue"}</th><th scope="col">${fr ? "Affiché" : "Shown"}</th></tr></thead><tbody>${meta.domain_corrections.map((c) => `<tr><td>${escape(c.from)}</td><td>${escape(c.to)}</td></tr>`).join("")}</tbody></table></div>`;
   if (fr) return tied(`<h2>Ce que montrent les fichiers</h2>
 ${items([
-    `Sur les ${n(since.museums)} musées renseignés en ${since.from} et en ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) ont moins d'entrées en ${since.to}. Le musée médian est à ${signed(since.median_change_pct, lang)}.`,
-    `En ${share.year}, ${p(share.entries_pct)} des entrées sont gratuites. La part du musée médian est de ${p(share.median_museum_pct)} : le premier chiffre décrit surtout les grands musées. Calcul sur ${n(share.museums)} musées.`,
-    `En ${size.year}, le musée médian déclare ${n(size.median_entries)} entrées.`,
-    ...(national ? [`Le total des musées renseignés en 2019 et en 2024 augmente entre 4 et 5 %, une fois mis à part le Muséum national d'histoire naturelle, dont les galeries ont probablement été regroupées en 2022, et le musée Carnavalet, fermé presque toute l'année 2019. Le résultat dépend des regroupements corrigés.`] : []),
+    ...(since ? [`Sur les ${n(since.museums)} musées renseignés en ${since.from} et en ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) ont moins d'entrées en ${since.to}. Le musée médian est à ${signed(since.median_change_pct, lang)}.`] : []),
+    ...(share ? [`En ${share.year}, ${p(share.entries_pct)} des entrées sont gratuites. La part du musée médian est de ${p(share.median_museum_pct)} : le premier chiffre décrit surtout les grands musées. Calcul sur ${n(share.museums)} musées.`] : []),
+    ...(size ? [`En ${size.year}, le musée médian déclare ${n(size.median_entries)} entrées.`] : []),
+    ...(national ? [`Le total des musées renseignés en 2019 et en 2024 augmente entre 4 et 5 %, une fois mis à part le Muséum national d'histoire naturelle, dont les galeries ont probablement été regroupées en 2022, et le musée Carnavalet, qui déclare très peu d'entrées en 2019. Pour lui, le fichier donne 2016 comme année de fermeture. Le résultat dépend des regroupements corrigés.`] : []),
   ])}
 <h2>Ce qui est compté</h2>
 ${items([
     "Des entrées déclarées par les musées, pas des visiteurs différents. Une personne qui vient trois fois compte trois fois.",
     "Les « Musées de France » seulement, pas tous les musées.",
     `Les années ${first} à ${last}. Le fichier est annuel : ${last} est la dernière année publiée.`,
-    "Ces chiffres ne montrent pas d'effet de la gratuité sur la fréquentation.",
+    "Ces chiffres ne permettent pas de mesurer un effet de la gratuité sur la fréquentation.",
   ])}
 <h2>Comment lire une année</h2>
 ${items([
@@ -46,7 +46,8 @@ ${items([
 ${items([
     "Les barres des deux côtés ont la même échelle.",
     "L'évolution part de 2019, ou de la première année commune, jusqu'à la dernière année commune. Une année vide d'un seul côté n'y entre pas.",
-    `Un musée est proposé comme comparable s'il a au moins un domaine en commun et des entrées entre la moitié et le double la dernière année commune. Ces bornes sont notre choix. Les musées reliés à un autre ne sont pas proposés.`,
+    `Un musée est proposé comme comparable s'il a au moins un domaine en commun et des entrées entre la moitié et le double la dernière année commune. Ces bornes sont notre choix. Ne sont pas proposés : les musées reliés à un autre, ceux qui sont comptés avec le musée d'en face au moins une année, et ceux qui déclarent le même total que lui.`,
+    `Quand les entrées sont multipliées ou divisées par ${WIDE} ou plus entre la première et la dernière année comparées, nous donnons les deux nombres au lieu d'un pourcentage. Ce seuil est notre choix. Si le classeur 2001-2016 porte le code « F » (fermé) entre ces deux années, nous le citons.`,
     "Une hausse ou une baisse peut venir de travaux, d'une réouverture ou d'un regroupement.",
   ])}
 <h2>Regroupements</h2>
@@ -64,24 +65,24 @@ ${items([
 ${corrections}
 <h2>Sources</h2>
 ${items([
-    `${source("attendance", "Fréquentation des Musées de France")}, fichier du ${date("attendance")}.`,
-    `${source("catalogue", "Muséofile")}, fichier du ${date("catalogue")}.`,
-    `${source("workbook", "Classeur 2001-2016")}, fichier du ${date("workbook")}.`,
+    `${source("attendance", "Fréquentation des Musées de France")}${date("attendance")}.`,
+    `${source("catalogue", "Muséofile")}${date("catalogue")}.`,
+    `${source("workbook", "Classeur 2001-2016")}${date("workbook")}.`,
     "Ministère de la Culture, Licence Ouverte. Vérification chaque semaine.",
   ])}`);
   return `<h2>What the files show</h2>
 ${items([
-    `Of the ${n(since.museums)} museums with data in both ${since.from} and ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) have fewer admissions in ${since.to}. The median museum is at ${signed(since.median_change_pct, lang)}.`,
-    `In ${share.year}, ${p(share.entries_pct)} of admissions are free. The median museum's share is ${p(share.median_museum_pct)}: the first figure mostly describes large museums. Based on ${n(share.museums)} museums.`,
-    `In ${size.year}, the median museum reports ${n(size.median_entries)} admissions.`,
-    ...(national ? ["The total for museums with data in both 2019 and 2024 rises by between 4 and 5%, once two museums are set aside: the Muséum national d'histoire naturelle, whose galleries were probably grouped in 2022, and the Musée Carnavalet, closed for almost all of 2019. The result depends on which groupings are corrected."] : []),
+    ...(since ? [`Of the ${n(since.museums)} museums with data in both ${since.from} and ${since.to}, ${n(since.lower)} (${p(since.lower_pct)}) have fewer admissions in ${since.to}. The median museum is at ${signed(since.median_change_pct, lang)}.`] : []),
+    ...(share ? [`In ${share.year}, ${p(share.entries_pct)} of admissions are free. The median museum's share is ${p(share.median_museum_pct)}: the first figure mostly describes large museums. Based on ${n(share.museums)} museums.`] : []),
+    ...(size ? [`In ${size.year}, the median museum reports ${n(size.median_entries)} admissions.`] : []),
+    ...(national ? ["The total for museums with data in both 2019 and 2024 rises by between 4 and 5%, once two museums are set aside: the Muséum national d'histoire naturelle, whose galleries were probably grouped in 2022, and the Musée Carnavalet, which reports very few admissions in 2019. For it, the file gives 2016 as the closing year. The result depends on which groupings are corrected."] : []),
   ])}
 <h2>What is counted</h2>
 ${items([
     "Admissions reported by museums, not individual visitors. A person who comes three times counts three times.",
     "“Musées de France” only, not every museum in France.",
     `The years ${first} to ${last}. The file is annual: ${last} is the latest published year.`,
-    "These figures do not show any effect of free entry on attendance.",
+    "These figures cannot be used to measure an effect of free entry on attendance.",
   ])}
 <h2>How to read a year</h2>
 ${items([
@@ -97,7 +98,8 @@ ${items([
 ${items([
     "Bars on both sides use the same scale.",
     "The change runs from 2019, or the first shared year, to the last shared year. A year that is empty on one side is left out.",
-    "A museum is suggested as similar if it shares at least one domain and has between half and twice the admissions in the last shared year. These limits are our choice. Museums linked to another one are not suggested.",
+    "A museum is suggested as similar if it shares at least one domain and has between half and twice the admissions in the last shared year. These limits are our choice. Not suggested: museums linked to another one, those counted with the facing museum in at least one year, and those reporting the same total as it.",
+    `When admissions are multiplied or divided by ${WIDE} or more between the first and last years compared, we give both numbers instead of a percentage. This limit is our choice. If the 2001-2016 workbook has the code “F” (closed) between those two years, we quote it.`,
     "A rise or fall can come from building work, a reopening or a grouping.",
   ])}
 <h2>Groupings</h2>
@@ -115,9 +117,9 @@ ${items([
 ${corrections}
 <h2>Sources</h2>
 ${items([
-    `${source("attendance", "Attendance of Musées de France")}, file dated ${date("attendance")}.`,
-    `${source("catalogue", "Muséofile")}, file dated ${date("catalogue")}.`,
-    `${source("workbook", "2001-2016 workbook")}, file dated ${date("workbook")}.`,
+    `${source("attendance", "Attendance of Musées de France")}${date("attendance")}.`,
+    `${source("catalogue", "Muséofile")}${date("catalogue")}.`,
+    `${source("workbook", "2001-2016 workbook")}${date("workbook")}.`,
     "French Ministry of Culture, Open Licence. Checked every week.",
   ])}`;
 }

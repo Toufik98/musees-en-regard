@@ -247,7 +247,7 @@ def main() -> None:
     target = os.environ.get("SNAPSHOT")
     meta = write(Path(target), data / "current", now) if target else publish(data, now)
     downloaded = [name for name, entry in meta["sources"].items() if entry["fetched_at"] == now.isoformat(timespec="seconds") and not meta["sample"]]
-    print(json.dumps({key: meta[key] for key in ("museums", "rows", "usable", "groupings", "checked_at")} | {
+    print(json.dumps({key: meta[key] for key in ("museums", "rows", "usable", "groupings", "names_to_review", "checked_at")} | {
         "downloaded": downloaded, "seconds": round(time.monotonic() - started, 1),
         "peak_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024}))
 

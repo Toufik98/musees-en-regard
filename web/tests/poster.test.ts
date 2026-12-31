@@ -50,6 +50,6 @@ test("coupe des noms", () => {
 test("face-à-face : un cadre vide, jamais une barre nulle", () => {
   const html = rows(change(pair(), "b", 2016, EMPTY), 2024, "fr");
   assert.equal(html.match(/class="void"/g)?.length, 1);
-  assert.match(html, /aria-label="2016\. Concarneau : [^"]*gratuites\. Carnac : Sans donnée"/);
+  assert.match(html, /aria-label="2016\. Musée de la pêche : [^"]*gratuites\. Musée de préhistoire Miln-le-Rouzic : Sans donnée"/);
   assert.doesNotMatch(html, /width="0%"/);
 });

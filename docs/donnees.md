@@ -166,7 +166,30 @@ En 2024, 44 noms sont portés par plusieurs lignes (223 lignes), dont 5 dans la 
 | `7510403` | Crypte archéologique du parvis Notre-Dame | 142 103 |
 | `7511402` | Les Catacombes | 607 730 |
 
-`analyse/noms.csv` donne les noms à afficher pour ces lignes et pour celles du Muséum, avec les années où ils valent. Les sites officiels confirment que ces lieux sont distincts ; le lien entre code et lieu vient du classeur.
+**Règle** : relire toute ligne que le classeur nomme autrement et qui porte le même nom qu'une autre de la même ville, ou qu'une ligne reliée de n'importe quelle ville (`lien_avec` ou fiche Muséofile commune). Vingt-deux lignes sont dans ce cas. Quatorze prennent le nom du classeur :
+
+| Référence | Ville | Nom affiché |
+| --- | --- | --- |
+| `7510403` | Paris | Crypte archéologique du parvis Notre-Dame |
+| `7511402` | Paris | Les Catacombes |
+| `7511201` | Paris | Aquarium tropical (Établissement public de la Porte Dorée) |
+| `7511203` | Paris | Établissement public de la Porte Dorée, sans autre précision |
+| `1610202` | Cognac | Musée des Arts du Cognac |
+| `3018907` | Nîmes | Musée des Cultures Taurines |
+| `4900704` | Angers | Galerie David d'Angers |
+| `5763101` | Sarreguemines | Jardin d'Hiver, Musée de la Faïence |
+| `6938602` | Lyon | Muséum d'histoire naturelle - Musée des Confluences – Musée Guimet |
+| `1038702` | Troyes | Musée historique de Troyes et de la Champagne |
+| `1307901` | Puyloubier | Musée de l'Uniforme - Musée de la Légion étrangère |
+| `2926101` | Saint-Rivoal | Écomusée des monts d'Arrée - Maison Cornec |
+| `4417501` | Saint-Lyphard | Musée du Chaume, Kerhinet (Parc naturel régional de Brière) |
+| `9204802` | Meudon | Musée-Atelier Rodin |
+
+Huit gardent le nom du CSV. Sept sont des lignes de rattachement : `7511202`, `1610201`, `4900701`, `5763102`, `2903801`, `7510703` et `1038703`. La huitième est `8313704`, le musée national de la marine à Toulon, que sa ville distingue. `1038703` s'appelle « Musée de la Bonneterie » dans le classeur ; la date du changement de nom est inconnue.
+
+- **Reste ambigu** : à Rochefort, `1729904` et `1729905` portent le même nom, et `1729905` n'est pas dans le classeur. Afficher la référence.
+
+`analyse/noms.csv` donne les noms de ces lignes et de celles du Muséum, avec les années où ils valent, la décision et la source. Pour la Crypte et les Catacombes, les sites officiels confirment que ces lieux sont distincts ; le lien entre code et lieu vient du classeur.
 
 Ne jamais afficher le nom seul : ajouter la ville, et la référence si la ville ne suffit pas.
 
@@ -191,7 +214,7 @@ Sur les **824 musées** renseignés en 2019 et en 2024, 384 (46,6 %) ont moins d
 **Ne pas mettre en avant le total, à +7,9 %** : une partie de la hausse vient de changements de périmètre.
 
 - Les galeries du Muséum avaient leurs propres lignes jusqu'en 2021. En les ajoutant, 2019 vaut 1 495 167 entrées au lieu de 372 831, et la hausse totale tombe à environ 6 %.
-- Carnavalet était fermé presque toute l'année 2019 : 7 870 entrées, contre 874 743 en 2024. Sans lui, la hausse est **entre 4 et 5 %**.
+- Carnavalet compte 7 870 entrées en 2019, contre 874 743 en 2024 ; le fichier donne 2016 comme année de fermeture. Sans lui, la hausse est **entre 4 et 5 %**.
 
 **Le résultat dépend du périmètre choisi** : de 4,5 à 4,7 % selon les autres lignes regroupées que l'on corrige. Écrire « entre 4 et 5 % », sans dixième.
 
