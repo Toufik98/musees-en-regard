@@ -1,5 +1,7 @@
 """Règles : l'échantillon de Bretagne contre les attendus de l'analyse, puis l'extrait complet contre docs/donnees.md."""
+import csv
 import hashlib
+import io
 from collections import Counter
 
 import pytest
@@ -131,6 +133,40 @@ def test_full_missing(full):
     assert all(year["missing"]["workbook"] is None for museum in full[0] for year in museum["years"] if year["missing"] and year["year"] > 2016)
 
 
+def test_full_workbook_totals(full):
+    """38 nombres dans le classeur : 27 à citer seuls, et 11 déjà comptés, ou probablement, sur une autre ligne."""
+    known = {row["ref"]: row for row in museums.read(sample("workbook"), ["ref", *museums.WORKBOOK_YEARS])}
+    empty = [(museum["ref"], year, year["missing"]) for museum in full[0] for year in museum["years"] if year["missing"]]
+    cited = {(ref, year["year"]): missing["workbook_total"] for ref, year, missing in empty if missing["workbook_total"] is not None}
+    linked = [(ref, year) for ref, year, missing in empty if missing["workbook"] == "number" and (ref, year["year"]) not in cited]
+    assert len(cited) == 27 and all(total == int(known[ref][str(year)]) for (ref, year), total in cited.items())
+    assert all((missing["workbook"], missing["reason"], year["perimeter"]) == ("number", "no_row", [])
+               for ref, year, missing in empty if (ref, year["year"]) in cited)
+    assert len(linked) == 11 and all(row["role"] == "linked" for _, year in linked for row in year["perimeter"])
+    assert [cited["7511402", year] for year in (2014, 2015, 2016)] == [356762, 505085, 512284]
+    assert ("6938602", 2015) not in cited and known["6938602"]["2015"] == "880596"  # le total de Confluences
+
+
+def test_workbook_totals_enter_no_calculation(full):
+    """Sans les nombres du classeur, tout le reste est identique : totaux, écarts, notes, constats."""
+    text = sample("workbook").decode()
+    rows = list(csv.DictReader(io.StringIO(text)))
+    out = io.StringIO()
+    writer = csv.DictWriter(out, rows[0])
+    writer.writeheader()
+    writer.writerows(row | {year: "7" if row[year].isdecimal() and row[year] != "0" else row[year] for year in museums.WORKBOOK_YEARS} for row in rows)
+    found, summary = museums.build(sample("attendance"), sample("catalogue"), out.getvalue().encode(), 2026)
+    changed = 0
+    for before, after in zip(full[0], found, strict=True):
+        for one, other in zip(before["years"], after["years"], strict=True):
+            if one != other:
+                changed += 1
+                assert other["missing"]["workbook_total"] == 7
+                assert one | {"missing": one["missing"] | {"workbook_total": 7}} == other
+        assert before | {"years": None} == after | {"years": None}
+    assert changed == 27 and summary == full[1]
+
+
 def test_every_museum_can_be_named(full):
     found = {museum["ref"]: museum for museum in full[0]}
     assert all(museum["name"] and museum["city"] and museum["region"] for museum in full[0])
@@ -199,17 +235,20 @@ def test_five_kinds_of_absence():
     found = make("0000001,,a,,X,2014,0,0,0", "0000001,,a,,X,2015,0,0,0", "0000001,,a,,X,2017,,,", "0000001,,a,,X,2018,5,5,10",
                  workbook="0000001,A,F,NC,Retrait d'appelaltion\n0000002,B,1,2,3")["0000001"]
     assert [year["missing"] for year in found["years"]] == [
-        {"reason": "published_zero", "workbook": "closed"}, {"reason": "published_zero", "workbook": "not_communicated"},
-        {"reason": "no_row", "workbook": "label_withdrawn"}, {"reason": "empty", "workbook": None}, None]
+        {"reason": "published_zero", "workbook": "closed", "workbook_total": None},
+        {"reason": "published_zero", "workbook": "not_communicated", "workbook_total": None},
+        {"reason": "no_row", "workbook": "label_withdrawn", "workbook_total": None},
+        {"reason": "empty", "workbook": None, "workbook_total": None}, None]
     assert [year["state"] for year in found["years"]] == ["no_data"] * 4 + ["usable"]
     assert [year["total"] for year in found["years"]] == [None] * 4 + [10]
     assert all(year["free_share_pct"] is None for year in found["years"][:4])
 
 
-@pytest.mark.parametrize(("code", "expected"), [("SO", "not_applicable"), ("Transfert à Nice", "other"), ("", None), ("0", "zero"), ("12", "number")])
+@pytest.mark.parametrize(("code", "expected"), [("SO", "not_applicable"), ("Transfert à Nice", "other"), ("", None), ("0", "zero"), ("12", "number"), ("12²", "other")])
 def test_workbook_codes(code, expected):
     found = make("0000001,,a,,X,2014,0,0,0", "0000001,,a,,X,2015,1,1,2", workbook=f"0000001,A,{code},F,")["0000001"]
     assert found["years"][0]["missing"]["workbook"] == expected
+    assert found["years"][0]["missing"]["workbook_total"] == (12 if expected == "number" else None)
     assert found["years"][1]["missing"] is None  # le fichier récent prime sur le classeur
 
 

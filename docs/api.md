@@ -38,6 +38,17 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
 - `closed` : écrire « Le classeur 2001-2016 porte le code F (fermé) », sans en faire l'explication de l'année vide. Rien pour les années suivantes.
 - `label_withdrawn` ne sort jamais aujourd'hui : les deux musées qui portent ce code en 2014 sont absents du fichier. Le code reste prévu.
 
+`missing.workbook_total` (depuis la 1.0.1) porte le nombre du classeur, entier ou `null` :
+
+| Années-musées `number` | `workbook_total` |
+| --- | --- |
+| 27 sans `perimeter`, toutes `no_row` | l'entier du classeur |
+| 11 avec un `perimeter` de rôle `linked` (10 prouvées, 1 probable) | `null` : ces entrées sont comptées, ou probablement, sur une autre ligne |
+
+- `null` pour tous les autres codes, et après 2016.
+- À citer seul : « Le classeur 2001-2016 indique 505 085 entrées ». L'année reste `no_data` : le nombre n'entre dans aucun total, écart, année commune ou musée comparable, ni dans le CSV téléchargé, où `workbook_code` vaut `number`.
+- `linked_to` reste à dire à côté : la Crypte archéologique (`7510403`) et les Catacombes (`7511402`) sont rattachées à Carnavalet.
+
 **Notes** d'une année (`notes`) :
 
 | Code | Sens | Champ associé |
@@ -59,7 +70,7 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
 | 422 | `invalid_period` | |
 | 422 | `unknown_filter` | `parameter` |
 | 422 | `invalid_parameter` | `parameter` |
-| 503 | `no_snapshot` | aucun import réussi |
+| 503 | `no_snapshot` | aucun import réussi, ou aucun depuis une version qui change la forme des données (la 1.0.1 en est une) |
 
 ```json
 {"detail":{"code":"year_not_shared","message":"2022 n'est pas une année commune","parameter":"from","shared_years":[2014,2015,2016,2017,2018,2019,2020,2021,2023,2024]}}
@@ -134,7 +145,7 @@ Une année vide, Dinan (`2205001`) en 2015 :
 
 ```json
 {"year":2015,"state":"no_data","total":null,"free":null,"paid":null,"free_share_pct":null,"share_change_pts":null,
- "missing":{"reason":"published_zero","workbook":"closed"},"notes":[],"perimeter":[],"identical_total_with":[]}
+ "missing":{"reason":"published_zero","workbook":"closed","workbook_total":null},"notes":[],"perimeter":[],"identical_total_with":[]}
 ```
 
 - `names` couvre toutes les années : prendre le nom de l'année affichée.
@@ -175,7 +186,7 @@ Une année vide, Dinan (`2205001`) en 2015 :
 - `comparability` : `null` sans année commune. `size_ratio` divise le plus grand total par le plus petit.
 - `warnings` : `no_shared_year`, `linked`, `identical_totals`, `different_size`, `no_shared_domain`, `perimeter`.
 - `poster` : tout ce que l'affiche doit porter, en plus des noms, des villes et des années.
-- `revision` : empreinte des deux fiches. C'est elle qu'il faut mettre dans `snap=` : `snapshot` change à chaque import, même sans nouvelle donnée.
+- `revision` : empreinte des deux fiches, sans `workbook_total` : les liens partagés avec la 1.0.0 restent valables. C'est elle qu'il faut mettre dans `snap=` : `snapshot` change à chaque import, même sans nouvelle donnée.
 
 ## `GET /api/v1/compare.csv?a=&b=`
 

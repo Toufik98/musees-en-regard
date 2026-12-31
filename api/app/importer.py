@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 from . import museums
 
 # Forme des fichiers d'un instantané. À augmenter si elle change : l'ancien n'est alors plus lu, et l'import le remplace.
-FORMAT = 1
+FORMAT = 2
 SOURCE = "https://www.data.gouv.fr/api/1/datasets/r"
 SAMPLE = Path(__file__).with_name("sample")
 SAMPLE_FILES = {"attendance": "Mon, 28 Dec 2026 18:03:48 GMT", "catalogue": "Mon, 28 Dec 2026 02:02:27 GMT",
@@ -230,7 +230,10 @@ def restore(data: Path, name: str | None = None) -> str:
         name = name or (others[-1] if others else "")
         if name not in others:
             raise SystemExit(f"Aucun autre instantané de ce nom. Disponibles : {', '.join(others) or 'aucun'}")
-        for path, expected in json.loads((data / name / "meta.json").read_text())["files"].items():
+        meta = json.loads((data / name / "meta.json").read_text())
+        if meta.get("format") != FORMAT:
+            raise SystemExit(f"{name} : écrit par une version qui n'a pas la même forme de données, à remettre avec elle. Rien n'a changé")
+        for path, expected in meta["files"].items():
             file = data / name / path
             if not file.exists() or digest(file.read_bytes()) != expected:
                 raise SystemExit(f"{name} : {path} absent ou altéré, rien n'a changé")

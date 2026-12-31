@@ -273,10 +273,22 @@ def test_restore(served):
         assert current(served).name == first
 
 
-def test_older_format_is_not_read(served):
+def test_older_format_is_not_restored(served):
+    """Remis en service, il répondrait 503 : le retour refuse et garde l'instantané en place."""
+    old = current(served).name
+    importer.publish(served, NOW + timedelta(days=7))
+    kept, file = current(served).name, served / old / "meta.json"
+    file.write_text(json.dumps(json.loads(file.read_text()) | {"format": 1}))
+    with pytest.raises(SystemExit, match="même forme"):
+        importer.restore(served)
+    assert current(served).name == kept and TestClient(app).get(f"{API}/museums").status_code == 200
+
+
+@pytest.mark.parametrize("older", [0, 1])
+def test_older_format_is_not_read(served, older):
     """Une version qui change la forme des fichiers demande un import, au lieu de répondre de travers."""
     file = served / "current/meta.json"
-    file.write_text(json.dumps(meta(served) | {"format": 0}))
+    file.write_text(json.dumps(meta(served) | {"format": older}))
     client = TestClient(app)
     assert client.get("/health").json()["data"] is None and client.get(f"{API}/museums").status_code == 503
     importer.publish(served, NOW)
