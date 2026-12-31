@@ -1,5 +1,6 @@
 /** Le face-à-face en HTML. Le build et le navigateur écrivent la même chose. */
 import { type Card, type Compare, type Lang, longest, type Museum, nameAt, type Neighbour, type Side, type Year, yearOf } from "./data.ts";
+import { step, whole } from "./names.ts";
 import { besideTotal, capital, count, evolution, fileName, freeCount, freeShare, label, type Notes, pairNotes, sentence, share, split, TEXT, yearNotes } from "./text.ts";
 
 export const escape = (text: string): string =>
@@ -24,10 +25,10 @@ const spoken = (y: Year, lang: Lang) => {
 export function cartel(museum: Museum, year: number, lang: Lang): string {
   const { name } = nameAt(museum, year);
   const file = fileName(museum, year, lang);
-  const wide = Math.max(...name.split(" ").map((word) => word.length));
-  const long = name.length > 44 || wide > 13 ? " long" : name.length > 26 || wide > 11 ? " medium" : "";
-  return `<h2 class="name${long}">${tied(capital(name))}</h2><p class="city">${tied(museum.city)}${museum.show_ref ? ` <span class="ref">${museum.ref}</span>` : ""}</p>`
-    + (file ? `<p class="file">${escape(file)}</p>` : "") + `<p class="domains">${escape(museum.domains.join(", "))}</p>`;
+  const letters = Math.max(...name.split(" ").map((word) => word.length)), widest = step(capital(name));
+  const long = name.length > 44 || letters > 13 ? " long" : name.length > 26 || letters > 11 ? " medium" : "";
+  return `<h2 class="name${long}${widest > 16 ? ` w${widest}` : ""}" lang="fr">${whole(capital(name), 6.35)}</h2><p class="city" lang="fr">${whole(museum.city, 5.8)}${museum.show_ref ? ` <span class="ref">${museum.ref}</span>` : ""}</p>`
+    + (file ? `<p class="file">${whole(file, 6.5)}</p>` : "") + `<p class="domains">${escape(museum.domains.join(", "))}</p>`;
 }
 
 export function rows(pair: Compare, chosen: number, lang: Lang): string {
@@ -64,7 +65,7 @@ export interface Similar {
   empty_because: "no_domain" | "no_usable_year" | "no_match" | null;
   museums: { ref: string; name: string; city: string; show_ref: boolean; shared_domains: string[]; shared_years: number; last_shared_year: number; total: number }[];
 }
-const place = (m: { city: string; show_ref: boolean; ref: string }) => tied(m.city) + (m.show_ref ? ` ${m.ref}` : "");
+const place = (m: { city: string; show_ref: boolean; ref: string }) => whole(m.city, 6.5) + (m.show_ref ? ` ${m.ref}` : "");
 
 /** Un cadre du mur : la silhouette du musée, à sa propre échelle, tournée comme de son côté du face-à-face. */
 export function frame(card: Card, years: number[], side: Side, hung: "here" | "facing" | null, lang: Lang): string {
@@ -78,10 +79,10 @@ export function frame(card: Card, years: number[], side: Side, hung: "here" | "f
   }).join("");
   const more = [t.usableYears(card.usable_years, years.length), card.linked ? t.isLinked : "", hung === "here" ? t.hungHere : hung === "facing" ? t.hungFacing : ""].filter(Boolean);
   return `<button type="button" class="frame" data-ref="${card.ref}" tabindex="-1"${hung ? ' aria-disabled="true"' : ""}><svg class="shape" height="${years.length * STEP}" aria-hidden="true">${bars}</svg>`
-    + `<span class="who">${tied(capital(card.name))}</span><span class="where">${place(card)}</span>${card.file_name ? `<span class="what">${escape(t.named(capital(card.file_name)))}</span>` : ""}<span class="what">${more.join(". ")}</span></button>`;
+    + `<span class="who" lang="fr">${whole(capital(card.name), 6.5)}</span><span class="where">${place(card)}</span>${card.file_name ? `<span class="what">${whole(t.named(capital(card.file_name)), 6.5)}</span>` : ""}<span class="what">${more.join(". ")}</span></button>`;
 }
 export function similar(m: Similar["museums"][number], lang: Lang): string {
-  return `<li><button type="button" class="ticket" data-ref="${m.ref}"><span class="who">${tied(capital(m.name))}</span><span class="where">${place(m)}</span><span class="what">${escape(m.shared_domains.join(", "))}</span><span class="what">${TEXT[lang].similarLine(m.shared_years, m.last_shared_year, count(m.total, lang))}</span></button></li>`;
+  return `<li><button type="button" class="ticket" data-ref="${m.ref}"><span class="who" lang="fr">${whole(capital(m.name), 6.5)}</span><span class="where">${place(m)}</span><span class="what">${escape(m.shared_domains.join(", "))}</span><span class="what">${TEXT[lang].similarLine(m.shared_years, m.last_shared_year, count(m.total, lang))}</span></button></li>`;
 }
 
 /** Les réserves, regroupées par musée : le nom une fois, puis ce qu'il faut en savoir. */

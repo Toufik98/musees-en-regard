@@ -1,5 +1,6 @@
-@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-6.0.1.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Work Sans"; src: url(fonts/work-sans-6.0.2.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+/* Préchargées. « optional » : si une police tarde, la page garde celle du système jusqu'à la visite suivante, et ne saute pas. */
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-6.0.1.woff2) format("woff2"); font-weight: 400 900; font-display: optional; }
+@font-face { font-family: "Work Sans"; src: url(fonts/work-sans-6.0.2.woff2) format("woff2"); font-weight: 100 900; font-display: optional; }
 :root {
   --wall: #7a1f2b;
   --deep: #611722;
@@ -49,9 +50,14 @@ button, input, select { font: inherit; color: inherit; word-spacing: inherit; }
 .cartels > .a { color: var(--a); }
 .cartels > .b { color: var(--b); }
 .cartels > * { display: flex; flex-direction: column; justify-content: flex-end; }
-.name { font: 600 1.45rem/1.06 "Bodoni Moda", Georgia, serif; font-variation-settings: "opsz" 20; hyphens: manual; text-wrap: balance; }
-.name.medium { font-size: 1.2rem; }
-.name.long { font-size: min(1.02rem, 4.3cqi); }
+/* Le nom prend le corps voulu, ou celui où son mot le plus large (--w, en corps) tient dans le cadre, jamais moins de 1rem.
+   En dessous, le mot se coupe à une césure, écrite dans le texte. */
+.name { --best: 1.45rem; --w: 4; --room: calc(50cqi - var(--edge) - var(--axis) / 2 - 2 * var(--pad)); font: 600 1rem/1.06 "Bodoni Moda", Georgia, serif; font-size: max(1rem, min(var(--best), var(--room) / var(--w))); font-variation-settings: "opsz" 20; hyphens: manual; text-wrap: balance; }
+.name.medium { --best: 1.2rem; }
+.name.long { --best: 1.02rem; }
+.w17 { --w: 4.25; } .w18 { --w: 4.5; } .w19 { --w: 4.75; } .w20 { --w: 5; } .w21 { --w: 5.25; } .w22 { --w: 5.5; } .w23 { --w: 5.75; }
+.w24 { --w: 6; } .w25 { --w: 6.25; } .w26 { --w: 6.5; } .w27 { --w: 6.75; } .w28 { --w: 7; } .w29 { --w: 7.25; } .w30 { --w: 7.5; }
+.w31 { --w: 7.75; } .w32 { --w: 8; } .w33 { --w: 8.25; } .w34 { --w: 8.5; } .w35 { --w: 8.75; }
 .city { font-weight: 600; margin-top: .3rem; color: var(--ink); }
 .ref { font-weight: 400; }
 .file, .domains { font-size: .8rem; line-height: 1.35; color: var(--soft); }
@@ -180,9 +186,11 @@ td[colspan] { color: var(--soft); }
   body > * { --edge: 1.5rem; --axis: 5rem; --pad: 1.25rem; --thick: 1.75rem; }
   .top p:not(.home) { display: block; }
   .claim { font-size: 1.5rem; }
-  .name { font-size: 2.4rem; }
-  .name.medium { font-size: 1.9rem; }
-  .name.long { font-size: 1.5rem; }
+  .name { --best: 2.4rem; }
+  .cartels, .name { hyphens: none; }
+  .name.medium { --best: 1.9rem; }
+  .name.long { --best: 1.5rem; }
+  .cartels .tied-wide { white-space: nowrap; }
   .domains { display: block; margin-top: .2rem; }
   .filters { grid-template-columns: 2fr 1fr 1fr; }
   .filters .check { grid-column: 1 / -1; }
@@ -203,9 +211,9 @@ td[colspan] { color: var(--soft); }
 @container page (min-width: 64rem) {
   body > * { --thick: 2rem; }
   .claim { font-size: 1.75rem; }
-  .name { font-size: 3.1rem; }
-  .name.medium { font-size: 2.6rem; }
-  .name.long { font-size: 1.9rem; }
+  .name { --best: 3.1rem; }
+  .name.medium { --best: 2.6rem; }
+  .name.long { --best: 1.9rem; }
   .rows { --figures: 8.2rem; }
   .rows:has(.nil) { --figures: 12.2rem; }
   .figures, .row:has(:checked) .figures { flex-direction: row; gap: 0 .6rem; font-size: .95rem; }
@@ -221,6 +229,11 @@ td[colspan] { color: var(--soft); }
   .desk { padding-top: 0; position: sticky; top: 0; }
 }
 
+/* À partir de 360 px, un nom composé de taille moyenne tient entier. */
+@container page (min-width: 22.5rem) { .name .tied-wide { white-space: nowrap; } }
+/* Très petit écran : un peu plus de place aux noms. */
+@container page (max-width: 21rem) { body > * { --edge: .5rem; --pad: .6rem; } }
+
 /* Texte très agrandi : une seule colonne, un musée après l'autre. Les nombres et les mots restent entiers. */
 @container page (max-width: 18rem) {
   .top { flex-wrap: wrap; gap: 0 1rem; }
@@ -229,7 +242,7 @@ td[colspan] { color: var(--soft); }
   .cartels, .readings, .row { grid-template-columns: minmax(0, 1fr); }
   .cartels > .b, .readings > .b { grid-column: 1; }
   .cartels > .a, .readings > .a { text-align: left; }
-  .name, .name.medium, .name.long { font-size: min(1.45rem, 8.5cqi); }
+  .name { --room: calc(100cqi - 2 * var(--edge) - 2 * var(--pad)); }
   .row { padding-block: .3rem; }
   .year, .row:has(:checked) .year { order: -1; padding-inline: var(--pad); text-align: left; background: none; color: var(--ink); }
   .half.a, .half.b { flex-direction: column; padding-inline: var(--pad); }

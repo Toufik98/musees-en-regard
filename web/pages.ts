@@ -84,7 +84,7 @@ export function home(source: Source, lang: Lang): string {
   return shell(source, lang, "home", t.title, fr
     ? "Choisissez deux Musées de France : leurs entrées et leur part gratuite, année après année, sur une affiche à imprimer."
     : "Choose two Musées de France: their admissions and free share, year by year, on a poster to print.", body,
-  `<script type="module" src="${BASE}app/app.js"></script>\n${["data", "text", "view", "link", "api"].map((m) => `<link rel="modulepreload" href="${BASE}app/${m}.js">\n`).join("")}`);
+  `<script type="module" src="${BASE}app/app.js"></script>\n${["data", "text", "names", "view", "link", "api"].map((m) => `<link rel="modulepreload" href="${BASE}app/${m}.js">\n`).join("")}`);
 }
 
 export function methodPage(source: Source, lang: Lang): string {
