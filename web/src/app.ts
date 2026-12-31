@@ -77,13 +77,24 @@ const letters = async (path: string, face: string, weight: string) => {
 };
 let embedded: Promise<{ name: string; text: string }> | null = null;
 
-$("faire").addEventListener("click", async () => {
-  const dialog = $<HTMLDialogElement>("affiche");
-  $("affiche-etat").textContent = t.loading;
+/** Sans affiche, rien à enregistrer ni à imprimer : il reste « Réessayer » et « Fermer ». */
+function offer(ready: boolean): void {
+  for (const id of ["affiche-feuille", "png", "svg", "imprimer"]) $(id).hidden = !ready;
+  $("affiche-texte").parentElement!.hidden = !ready;
+  $("affiche-reessayer").hidden = ready;
+  document.body.classList.toggle("printing", ready);
+}
+$("faire").addEventListener("click", () => {
   // À la fermeture, le navigateur rend le focus à ce bouton.
   $("faire").focus();
-  dialog.showModal();
-  document.body.classList.add("printing");
+  $<HTMLDialogElement>("affiche").showModal();
+  void draw();
+});
+$("affiche-reessayer").addEventListener("click", () => { $("fermer").focus(); void draw(); });
+async function draw(): Promise<void> {
+  $("affiche-etat").textContent = t.loading;
+  offer(true);
+  drawn = null;
   try {
     const { OPTICAL, poster, posterText } = await import("./poster.ts");
     embedded ??= Promise.all([letters("fonts/bodoni-moda-6.0.1.woff2", "Affiche noms", "400 900"), letters("fonts/work-sans-6.0.2.woff2", "Affiche texte", "100 900")]).then(([name, text]) => ({ name: name!, text: text! }));
@@ -114,9 +125,10 @@ $("faire").addEventListener("click", async () => {
     await image.decode();
     $("affiche-etat").textContent = "";
   } catch {
+    offer(false);
     $("affiche-etat").textContent = t.posterFailed;
   }
-});
+}
 /** 2 480 sur 3 507 pixels : une page A4 à 300 points par pouce. */
 $("png").addEventListener("click", async () => {
   if (!drawn) return;
@@ -131,7 +143,7 @@ $("png").addEventListener("click", async () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   } catch {
-    $("affiche-etat").textContent = t.posterFailed;
+    $("affiche-etat").textContent = t.pngFailed;
   }
 });
 $("imprimer").addEventListener("click", () => print());

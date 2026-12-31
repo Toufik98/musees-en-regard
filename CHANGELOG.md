@@ -1,7 +1,8 @@
 # Changements
 
 ## 1.0.2
-- Plus aucun nom de musée coupé au milieu d'un mot sur téléphone : le nom prend la taille de son mot le plus long, 16 px au moins, puis se coupe par une césure avec trait d'union.
+- Plus aucun nom de musée coupé au milieu d'un mot sur téléphone : le nom prend la taille de son mot le plus long, 16 px au moins, puis se coupe par une césure avec trait d'union. La règle tient aussi avec les polices plus larges des téléphones.
+- Affiche impossible à créer : la page le dit et propose de réessayer, sans promettre le fichier SVG ni l'impression.
 - La page ne saute plus quand les polices arrivent tard : elle garde celles du système jusqu'à la visite suivante.
 
 ## 1.0.1

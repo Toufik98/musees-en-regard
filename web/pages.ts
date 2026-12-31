@@ -73,11 +73,11 @@ export function home(source: Source, lang: Lang): string {
 <section aria-labelledby="cadres-titre"><h3 id="cadres-titre">${t.allFrames}</h3><p>${t.framesRule}</p><div id="cadres" class="frames" role="group" aria-labelledby="cadres-titre"></div><button type="button" id="mur-suite" class="button quiet" hidden></button></section>
 </dialog>
 <dialog id="affiche" aria-labelledby="affiche-titre">
-<div class="sheet"><img id="affiche-image" alt=""></div>
+<div class="sheet" id="affiche-feuille"><img id="affiche-image" alt=""></div>
 <div class="desk"><h2 id="affiche-titre">${fr ? "Votre affiche" : "Your poster"}</h2>
 <p>${fr ? "Dessinée sur votre appareil. Rien n'est envoyé." : "Drawn on your device. Nothing is sent."}</p>
 <p id="affiche-etat" class="status" role="status"></p>
-<div class="actions"><button type="button" id="png" class="button">${fr ? "Image PNG" : "PNG image"}</button><a id="svg" class="button quiet" download>${fr ? "Fichier SVG" : "SVG file"}</a><button type="button" id="imprimer" class="button quiet">${fr ? "Imprimer" : "Print"}</button><button type="button" id="fermer" class="button quiet">${fr ? "Fermer" : "Close"}</button></div>
+<div class="actions"><button type="button" id="affiche-reessayer" class="button" hidden>${t.retry}</button><button type="button" id="png" class="button">${fr ? "Image PNG" : "PNG image"}</button><a id="svg" class="button quiet" download>${fr ? "Fichier SVG" : "SVG file"}</a><button type="button" id="imprimer" class="button quiet">${fr ? "Imprimer" : "Print"}</button><button type="button" id="fermer" class="button quiet">${fr ? "Fermer" : "Close"}</button></div>
 <details><summary>${fr ? "Le texte de l'affiche" : "The poster as text"}</summary><div id="affiche-texte"></div></details></div>
 </dialog>
 <script type="application/json" id="premier">${JSON.stringify(pair).replace(/</g, "\\u003c")}</script>`;
