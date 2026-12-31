@@ -214,7 +214,7 @@ Sur les **824 musées** renseignés en 2019 et en 2024, 384 (46,6 %) ont moins d
 **Ne pas mettre en avant le total, à +7,9 %** : une partie de la hausse vient de changements de périmètre.
 
 - Les galeries du Muséum avaient leurs propres lignes jusqu'en 2021. En les ajoutant, 2019 vaut 1 495 167 entrées au lieu de 372 831, et la hausse totale tombe à environ 6 %.
-- Carnavalet était fermé presque toute l'année 2019 : 7 870 entrées, contre 874 743 en 2024. Sans lui, la hausse est **entre 4 et 5 %**.
+- Carnavalet compte 7 870 entrées en 2019, contre 874 743 en 2024 ; le fichier donne 2016 comme année de fermeture. Sans lui, la hausse est **entre 4 et 5 %**.
 
 **Le résultat dépend du périmètre choisi** : de 4,5 à 4,7 % selon les autres lignes regroupées que l'on corrige. Écrire « entre 4 et 5 % », sans dixième.
 
