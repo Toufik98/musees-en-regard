@@ -35,6 +35,7 @@ La CI (`.github/workflows/ci.yml`) lance ces deux contrôles sur chaque demande 
 - **Interface** (`web/`) : TypeScript compilé par `tsc`, HTML et SVG, aucune bibliothèque dans le navigateur. `src/view.ts` écrit le HTML, `src/wall.ts` tient le mur, `src/app.ts` réagit.
 - **Affiche** (`web/src/poster.ts`) : un SVG dessiné dans le navigateur, polices comprises, puis converti en PNG de 2480 x 3507 pixels ou imprimé. Rien n'est envoyé.
 - **Première réponse** : le build l'écrit dans la page depuis deux réponses exactes de l'API, `web/reference/compare.json` et `meta.json`. `test.sh` compare la première à l'API ; quand le producteur révise ses fichiers, les remplacer ensemble.
+- **Liens partagés et moteurs** : `web/share.ts` écrit les balises, les données structurées et `sitemap.xml`. `cd web && npm run apercu` redessine les deux images d'aperçu ; à relancer si le face-à-face ou son exemple change.
 - **Relectures** (`api/app/reviewed/`) : copies de `analyse/regroupements.csv` et `analyse/noms.csv`. Après une modification de l'analyse, les recopier ; `test.sh` refuse toute différence.
 
 Rythme prévu : une fois par semaine ; les données sont annuelles. Un import est refusé si le fichier de fréquentation est incomplet, s'il perd plus de 1 % de ses lignes ou de ses années utilisables, ou plus de 5 % des lignes d'une année. Alors :

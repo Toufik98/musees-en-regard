@@ -127,6 +127,8 @@ async function draw(): Promise<void> {
   } catch {
     offer(false);
     $("affiche-etat").textContent = t.posterFailed;
+    // Le bouton qui avait le focus vient d'être masqué. Sans effet si l'affiche est déjà fermée.
+    $("affiche-reessayer").focus();
   }
 }
 /** 2 480 sur 3 507 pixels : une page A4 à 300 points par pouce. */
