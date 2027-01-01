@@ -1,5 +1,8 @@
 # Changements
 
+## 1.0.4
+- Source secondaire en panne chez le producteur, Muséofile ou classeur 2001-2016 : la fréquentation continue d'avancer, avec la dernière copie reçue.
+
 ## 1.0.3
 - Affiche impossible à créer : le clavier arrive sur « Réessayer », puis sur « Fermer ». Le focus se perdait.
 - Liens partagés : image d'aperçu en français et en anglais, avec le vrai face-à-face de Concarneau et Carnac.
