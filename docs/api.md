@@ -90,7 +90,7 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
 
 ```json
 {"snapshot":"…","checked_at":"2026-12-31T13:45:45Z","stale":false,"sample":false,
- "files":{"attendance":{"published_at":"2026-12-28T18:03:48Z","fetched_at":"2026-12-31T13:45:45Z","sha256":"b44aa862…","page":"https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1"},"catalogue":{…},"workbook":{…}},
+ "files":{"attendance":{"published_at":"2026-12-28T18:03:48Z","fetched_at":"2026-12-31T13:45:45Z","checked_at":"2026-12-31T13:45:45Z","sha256":"b44aa862…","page":"https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1"},"catalogue":{…},"workbook":{…}},
  "years":[2014,…,2024],"museums":1246,"complete_museums":539,"rows":12292,
  "coverage":[…,{"year":2024,"rows":1040,"museums":1040,"usable":882,"no_data":156,"inconsistent":2,"duplicate":0,"in_catalogue":1035}],
  "findings":{"since_2019":{"from":2019,"to":2024,"museums":824,"lower":384,"lower_pct":46.6,"median_change_pct":2.3},
@@ -103,7 +103,8 @@ Préfixe public : `/projects/musees-en-regard`. Schéma complet : `/api/openapi.
  "attribution":"Ministère de la Culture, Licence Ouverte"}
 ```
 
-- `files.attendance.published_at` : date du crédit, « Fichier du … ». `checked_at` : « Dernière vérification réussie le … ».
+- `files.attendance.published_at` : date du crédit, « Fichier du … ». `checked_at` : « Dernière vérification réussie le … », celle de la fréquentation.
+- `files.*.checked_at` : dernière vérification réussie de chaque source, même sans changement. Celle de `catalogue` ou de `workbook` n'avance pas quand la source est en panne et que sa copie est gardée. `fetched_at` est la date du téléchargement.
 - `sample` : vrai si l'extrait figé est en service. L'interface doit alors le dire.
 - `findings` est recalculé à chaque import. L'évolution du total national n'y est pas, exprès : elle mélange fréquentation et périmètre. Ne pas comparer `rows` ni `entries` d'une année à l'autre.
 - `domain_corrections` : table à publier dans la méthode.

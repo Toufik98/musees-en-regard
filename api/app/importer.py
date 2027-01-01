@@ -1,6 +1,7 @@
 """Import des fichiers officiels dans un instantané neuf.
 
   python -m app.importer                    import
+  python -m app.importer --accept SOURCE    import qui prend « attendance », « catalogue » ou « workbook » même si elle a beaucoup perdu
   python -m app.importer --restore [nom]    remet en service l'autre instantané gardé, après contrôle
 
 SOURCE_URL : adresse des ressources de data.gouv.fr, ou « sample », l'extrait complet du 31 décembre 2026 livré dans l'image.
@@ -48,11 +49,22 @@ HOSTS = {"https://ministere-culture.s3.sbg.io.cloud.ovh.net", "https://static.da
 PARIS = ZoneInfo("Europe/Paris")
 RETRY_AFTER = (5, 15)
 MAX_BYTES = 20_000_000  # le plus gros fait 3,4 Mo
-MAX_SECONDS = 300
-# Observé le 31 décembre 2026 : 12 292 lignes, 10 696 utilisables, 1 215 fiches Muséofile, 1 241 musées du classeur.
+MAX_SECONDS = 300  # par source : une source lente ne prend pas le temps des autres
+# Premier import, sans rien à comparer. Observé le 31 décembre 2026 : 12 292 lignes, 10 696 utilisables, 1 215 fiches Muséofile,
+# 1 241 musées du classeur.
 MINIMUM = {"rows": 12_000, "usable": 10_400, "catalogue": 1_150, "workbook": 1_200}
-MAX_LOSS_PERCENT = 1
+# Ensuite, perte admise face à la copie en service. Muséofile retire des fiches, parfois groupées : 18 musées cités par la fréquentation
+# n'y sont plus, et jusqu'à 18 ont fermé dans une même année (2023). 5 % des 1 170 fiches qui ont un domaine en laissent passer 58, soit trois
+# années comme celle-là ; une colonne vidée ou des identifiants réécrits en perdent bien plus. Le classeur, lui, est une archive figée.
+MAX_LOSS_PERCENT = {"rows": 1, "usable": 1, "catalogue": 5, "workbook": 1}
 MAX_YEAR_LOSS_PERCENT = 5
+
+
+class Refused(ValueError):
+    """Source bien formée, mais qui a trop perdu : --accept la prend quand même, le temps d'un import."""
+
+    def __init__(self, source: str, text: str):
+        super().__init__(f"{text}. Si le producteur a vraiment changé : --accept {source}")
 
 
 def digest(raw: bytes) -> str:
@@ -155,54 +167,71 @@ def published(source: dict) -> str | None:
     return source["last_modified"] and parsedate_to_datetime(source["last_modified"]).isoformat()
 
 
-def fetch_secondary(name: str, previous: Path, before: dict, now: datetime, deadline: float) -> tuple[bytes, dict]:
+def fetch_secondary(name: str, previous: Path, before: dict, now: datetime, deadline: float, accepted: bool) -> tuple[bytes, dict]:
     """Muséofile ou le classeur, qui complètent la fréquentation. En panne, la copie en service est reprise avec son ETag
     et ses dates : le passage suivant redemande donc le fichier."""
+    kept = in_service(name, previous, before)
     try:
         raw, source = fetch(name, previous, before, now, deadline)
-        enough(name, len({row[0] for row in csv.reader(io.StringIO(raw.decode()))}) - 1, before)  # identifiants, sans l'en-tête
+        enough(name, name, len({row[0] for row in csv.reader(io.StringIO(raw.decode()))}) - 1, before, accepted)  # identifiants, sans l'en-tête
+        if kept and not accepted:
+            still_filled(name, raw, kept[0])
         published(source)  # une date illisible rend aussi le fichier mauvais
         return raw, source
     except Exception as error:
-        kept = in_service(name, previous, before)
         if not kept:
             raise
-        print(f"source « {name} » du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:200]}) : copie du "
+        print(f"source « {name} » du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:250]}) : copie du "
               f"{published(kept[1])} gardée, vérifiée pour la dernière fois le {kept[1]['checked_at']}, nouvel essai au prochain passage",
               file=sys.stderr)
         return kept
 
 
 # ------------------------------------------------------------------ contrôle
-def enough(key: str, count: int, before: dict) -> None:
-    if count < MINIMUM[key]:
-        raise ValueError(f"fichier incomplet : {count} pour « {key} », au moins {MINIMUM[key]} attendus")
-    if 100 * count < (100 - MAX_LOSS_PERCENT) * before.get(key, 0):
-        raise ValueError(f"perte anormale : {count} pour « {key} », contre {before[key]} dans l'instantané en service")
+def enough(source: str, key: str, count: int, before: dict, accepted: bool) -> None:
+    """Compte à l'instantané en service, ou au minimum s'il n'y en a pas. --accept lève la comparaison, pas un fichier sans rien."""
+    least = 1 if before else MINIMUM[key]
+    if count < least:
+        raise ValueError(f"fichier incomplet : {count} pour « {key} », au moins {least} attendus")
+    if before and not accepted and 100 * count < (100 - MAX_LOSS_PERCENT[key]) * before[key]:
+        raise Refused(source, f"perte anormale : {count} pour « {key} », contre {before[key]} dans l'instantané en service")
 
 
-def check(summary: dict, before: dict) -> None:
-    """Refuse un fichier incomplet, ou qui a perdu des lignes ou des valeurs depuis l'instantané en service."""
-    for key in MINIMUM:
-        enough(key, summary[key], before)
+def still_filled(name: str, raw: bytes, kept: bytes) -> None:
+    """Un fichier bien formé peut être vidé : ce que la copie en service remplit doit le rester, colonne par colonne."""
+    def filled(content: bytes) -> dict[str, set[str]]:
+        header, *rows = csv.reader(io.StringIO(content.decode()))
+        return {column: {row[0] for row in rows if row[place].strip()} for place, column in enumerate(header)}
+
+    new = filled(raw)
+    for column, known in filled(kept).items():
+        if 100 * len(known & new[column]) < (100 - MAX_LOSS_PERCENT[name]) * len(known):
+            raise Refused(name, f"valeurs perdues : {len(known & new[column])} remplies pour « {column} » sur les {len(known)} en service")
+
+
+def check(summary: dict, before: dict, accepted: bool) -> None:
+    """Refuse une fréquentation incomplète, ou qui a perdu des lignes ou des valeurs depuis l'instantané en service."""
+    for key in ("rows", "usable"):
+        enough("attendance", key, summary[key], before, accepted)
     rows = {year["year"]: year["rows"] for year in summary["coverage"]}
-    for year in before.get("coverage", ()):
+    for year in () if accepted else before.get("coverage", ()):
         if 100 * rows.get(year["year"], 0) < (100 - MAX_YEAR_LOSS_PERCENT) * year["rows"]:
-            raise ValueError(f"perte anormale : {rows.get(year['year'], 0)} lignes en {year['year']}, contre {year['rows']} dans l'instantané en service")
+            raise Refused("attendance", f"perte anormale : {rows.get(year['year'], 0)} lignes en {year['year']}, "
+                          f"contre {year['rows']} dans l'instantané en service")
 
 
-def write(folder: Path, previous: Path, now: datetime) -> dict:
+def write(folder: Path, previous: Path, now: datetime, accepted: str | None = None) -> dict:
     source = os.environ.get("SOURCE_URL") or SOURCE
-    meta_file, deadline = previous / "meta.json", time.monotonic() + MAX_SECONDS
+    meta_file = previous / "meta.json"
     before = json.loads(meta_file.read_text()) if meta_file.exists() else {}
     if (before.get("format"), before.get("source")) != (FORMAT, source):
         before = {}  # autre forme ou autre source : rien à comparer ni à reprendre
     raws, sources, files = {}, {}, {}
     for name in RESOURCES:
-        read = fetch if name == "attendance" else fetch_secondary
-        raws[name], sources[name] = read(name, previous, before, now, deadline)
+        asked = name, previous, before, now, time.monotonic() + MAX_SECONDS
+        raws[name], sources[name] = fetch(*asked) if name == "attendance" else fetch_secondary(*asked, accepted == name)
     found, summary = museums.build(raws["attendance"], raws["catalogue"], raws["workbook"], now.astimezone(PARIS).year)
-    check(summary, before)
+    check(summary, before, accepted == "attendance")
 
     def save(path: str, raw: bytes) -> None:
         (folder / path).parent.mkdir(exist_ok=True)
@@ -227,22 +256,27 @@ def dump(value) -> bytes:
 # ------------------------------------------------------------------ publication
 @contextmanager
 def exclusive(data: Path) -> Iterator[None]:
-    """Un seul import ou retour en arrière à la fois ; le suivant attend."""
+    """Un seul import ou retour en arrière à la fois ; le suivant s'arrête aussitôt. Le fichier est dans le volume, donc commun à tous
+    les conteneurs ; le verrou appartient au programme, et disparaît avec lui même s'il est tué."""
     with open(data / ".lock", "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Un autre import ou retour en arrière est déjà en cours : rien n'a changé. À relancer quand il sera fini.") from None
         yield
 
 
-def publish(data: Path, now: datetime) -> dict:
-    """Sur le poste : même bascule que run-jobs, qui s'en charge lui-même sur le serveur."""
+def publish(data: Path, now: datetime, accepted: str | None = None) -> dict:
+    """Commande lancée à la main : même bascule que run-jobs. Il prépare et publie ses dossiers .partial hors du verrou :
+    ceux d'ici ont un autre nom, pour qu'aucun n'efface ceux de l'autre."""
     with exclusive(data):
         name = f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
-        for left in data.glob("*.partial"):
+        for left in data.glob("*.local"):
             shutil.rmtree(left)
-        partial = data / f"{name}.partial"
+        partial = data / f"{name}.local"
         partial.mkdir()
         try:
-            meta = write(partial, data / "current", now)
+            meta = write(partial, (data / "current").resolve(), now, accepted)
         except BaseException:
             shutil.rmtree(partial)
             raise
@@ -256,7 +290,7 @@ def publish(data: Path, now: datetime) -> dict:
 
 def activate(data: Path, name: str) -> None:
     """Remplace le lien current d'un seul coup."""
-    following = data / ".next"
+    following = data / ".next.local"  # run-jobs a le sien, .next
     following.unlink(missing_ok=True)
     following.symlink_to(name)
     following.replace(data / "current")
@@ -286,8 +320,19 @@ def main() -> None:
     if sys.argv[1:2] == ["--restore"]:
         print(f"{restore(data, *sys.argv[2:3])} : en service")
         return
+    accepted = None
+    if sys.argv[1:2] == ["--accept"]:
+        if len(sys.argv) != 3 or sys.argv[2] not in RESOURCES:
+            raise SystemExit(f"Une seule source à la fois : --accept {' ou --accept '.join(RESOURCES)}")
+        accepted = sys.argv[2]
+    elif sys.argv[1:]:
+        raise SystemExit(f"Commande inconnue : {' '.join(sys.argv[1:])}. Sans option, l'import ; sinon --accept SOURCE ou --restore [nom].")
     target = os.environ.get("SNAPSHOT")
-    meta = write(Path(target), data / "current", now) if target else publish(data, now)
+    if target:  # run-jobs fournit le dossier et bascule lui-même
+        with exclusive(data):
+            meta = write(Path(target), (data / "current").resolve(), now, accepted)
+    else:
+        meta = publish(data, now, accepted)
     downloaded = [name for name, entry in meta["sources"].items() if entry["fetched_at"] == now.isoformat(timespec="seconds") and not meta["sample"]]
     print(json.dumps({key: meta[key] for key in ("museums", "rows", "usable", "groupings", "names_to_review", "checked_at")} | {
         "downloaded": downloaded, "last_checks": {name: entry["checked_at"] for name, entry in meta["sources"].items()}, "seconds": round(time.monotonic() - started, 1),

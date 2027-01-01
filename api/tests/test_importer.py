@@ -1,17 +1,17 @@
 """Import : contrat du producteur, répétition, reprise, source abîmée, bascule et retour en arrière. C15."""
+import csv
 import gzip
 import io
 import json
 import re
 import shutil
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
 import openpyxl
 import pytest
-from conftest import API, CONCARNEAU, NOW, ORIGINALS, settings
+from conftest import API, CONCARNEAU, NOW, ORIGINALS, sample, settings
 from fastapi.testclient import TestClient
 
 from app import features, importer
@@ -59,7 +59,7 @@ def test_c15_twice(served, producer):
     assert meta(served)["checked_at"] == "2027-01-07T11:00:00+00:00"
     assert {source["fetched_at"] for source in meta(served)["sources"].values()} == {"2026-12-31T11:00:00+00:00"}
     importer.publish(served, NOW + timedelta(days=14))
-    assert len(list(served.glob("[0-9]*Z"))) == 2 and not list(served.glob("*.partial"))
+    assert len(list(served.glob("[0-9]*Z"))) == 2 and not list(served.glob("*.local"))
 
 
 def test_c15_full_extract_twice(data, monkeypatch):
@@ -120,7 +120,7 @@ def test_outage_keeps_the_snapshot(served, producer, failure):
     with pytest.raises((OSError, ValueError)):
         importer.publish(served, NOW)
     assert len(producer.requests) == (1 if failure in (403, 404) else 3)
-    assert current(served) == before and content(before) == files and not list(served.glob("*.partial"))
+    assert current(served) == before and content(before) == files and not list(served.glob("*.local"))
     assert TestClient(app).get(f"{API}/museums/{CONCARNEAU}").status_code == 200
 
 
@@ -148,10 +148,10 @@ def test_c15_interrupted(served, monkeypatch):
         patch.setattr(importer, "check", interrupted)
         with pytest.raises(KeyboardInterrupt):
             importer.publish(served, NOW)
-    assert current(served) == before and not list(served.glob("*.partial"))
-    (served / "20270101T000000Z.partial").mkdir()  # laissé par une coupure de courant
+    assert current(served) == before and not list(served.glob("*.local"))
+    (served / "20270101T000000000000Z.local").mkdir()  # laissé par une coupure de courant
     importer.publish(served, NOW)
-    assert current(served) != before and not list(served.glob("*.partial"))
+    assert current(served) != before and not list(served.glob("*.local"))
 
 
 def lose(rows: int):
@@ -205,15 +205,42 @@ def small_workbook(producer):
     producer.files["workbook"] = raw.getvalue()
 
 
-def lose_two_percent(producer):
+def lose_ten_percent(producer):
     lines = ORIGINALS["catalogue"].splitlines(keepends=True)
-    producer.files["catalogue"] = b"".join(lines[:-len(lines) // 50 - 1])
+    producer.files["catalogue"] = b"".join(lines[:-len(lines) // 10 - 1])
+
+
+def edit_catalogue(change):
+    def edit(producer):
+        rows = list(csv.DictReader(io.StringIO(ORIGINALS["catalogue"].decode("utf-8-sig")), delimiter="|"))
+        text = io.StringIO()
+        writer = csv.DictWriter(text, rows[0], delimiter="|")
+        writer.writeheader()
+        writer.writerows(row | change(row) for row in rows)
+        producer.files["catalogue"] = text.getvalue().encode()
+    return edit
+
+
+def empty_years(producer):
+    """Classeur bien formé, mêmes musées, mais plus rien en 2015."""
+    book = openpyxl.load_workbook(io.BytesIO(ORIGINALS["workbook"]))
+    sheet = book.worksheets[0]
+    column = [str(cell.value) for cell in sheet[1]].index("2015") + 1
+    for line in range(2, sheet.max_row + 1):
+        sheet.cell(line, column).value = None
+    raw = io.BytesIO()
+    book.save(raw)
+    producer.files["workbook"] = raw.getvalue()
 
 
 SECONDARY = {
+    "muséofile domaines vides": ("catalogue", edit_catalogue(lambda row: {"Domaine_thematique": ""})),
+    "muséofile villes vides": ("catalogue", edit_catalogue(lambda row: {"Ville": " "})),
+    "muséofile identifiants réécrits": ("catalogue", edit_catalogue(lambda row: {"Identifiant": row["Identifiant"].replace("M", "MUSEO-")})),
+    "classeur année vide": ("workbook", empty_years),
     "muséofile vide": ("catalogue", whole("catalogue", b"")), "muséofile html": ("catalogue", whole("catalogue", HTML)),
     "muséofile sans colonne": ("catalogue", whole("catalogue", b"Identifiant|Ville\nM1|X\n")),
-    "muséofile incomplet": ("catalogue", first_lines("catalogue", 20)), "muséofile amputé": ("catalogue", lose_two_percent),
+    "muséofile incomplet": ("catalogue", first_lines("catalogue", 20)), "muséofile amputé": ("catalogue", lose_ten_percent),
     "muséofile 404": ("catalogue", fail("catalogue", 404)), "muséofile 503": ("catalogue", fail("catalogue", 503)),
     "muséofile coupé": ("catalogue", fail("catalogue", "cut")),
     "classeur vide": ("workbook", whole("workbook", b"")), "classeur html": ("workbook", whole("workbook", HTML)),
@@ -238,6 +265,7 @@ def test_bad_secondary_source_does_not_hold_attendance_back(name, edit, served, 
         assert meta(served)["sources"][name] == good and (served / f"current/sources/{name}.csv.gz").read_bytes() == kept
         journal = capsys.readouterr().err.splitlines()
         assert len(journal) == 1 and journal[0].startswith(f"source « {name} » du producteur inutilisable (")
+        assert (f"--accept {name}" in journal[0]) == ("(Refused : " in journal[0])
         assert "copie du 2026-12-28T18:03:48+00:00 gardée, vérifiée pour la dernière fois le 2026-12-31T11:00:00+00:00" in journal[0]
     museum, files = client.get(f"{API}/museums/{CONCARNEAU}").json(), client.get(f"{API}/meta").json()["files"]
     assert museum["years"][-1]["total"] == 42815 and museum["domains"] == domains
@@ -247,6 +275,149 @@ def test_bad_secondary_source_does_not_hold_attendance_back(name, edit, served, 
     importer.publish(served, NOW + timedelta(weeks=4))
     assert dict(producer.requests)[name] == good["etag"] and not capsys.readouterr().err  # bon ETag redemandé, réponse 304
     assert meta(served)["sources"][name] == good | {"checked_at": "2027-01-28T11:00:00+00:00"}
+
+
+class FullProducer:
+    """Muséofile entier, 1 215 fiches, dont on retire des lignes : les seuils ne se voient pas sur un petit extrait."""
+
+    def __init__(self, monkeypatch):
+        monkeypatch.setenv("SOURCE_URL", "http://127.0.0.1:1")
+        monkeypatch.setattr(importer, "download", lambda url, *_: (self.files[url.rsplit("/", 1)[-1]], {"etag": None, "last_modified": None}))
+        monkeypatch.setattr(importer, "REDUCE", dict.fromkeys(importer.RESOURCES, lambda raw: raw))
+        self.files = {importer.RESOURCES[name]: sample(name) for name in importer.RESOURCES}
+
+    def keep(self, chosen) -> None:
+        lines = sample("catalogue").decode().splitlines()
+        self.files[importer.RESOURCES["catalogue"]] = "\n".join([lines[0], *chosen(lines[1:])]).encode()
+
+
+@pytest.fixture
+def full(data, monkeypatch):
+    producer = FullProducer(monkeypatch)
+    importer.publish(data, NOW)
+    return producer
+
+
+def fiches(data) -> int:
+    return meta(data)["catalogue"]
+
+
+@pytest.mark.parametrize("gone", [12, 13, 18, 58])
+def test_grouped_removal_from_the_catalogue_is_accepted(gone, full, data, capsys):
+    """Douze fiches retirées d'un coup figeaient Muséofile, alors que dix-huit musées ont fermé dans la seule année 2023."""
+    full.keep(lambda lines: lines[gone:])
+    importer.publish(data, NOW + timedelta(weeks=1))
+    assert fiches(data) == 1215 - gone and not capsys.readouterr().err
+
+
+def test_catalogue_may_shrink_below_the_first_minimum(full, data, capsys):
+    """Le minimum absolu ne vaut que pour un premier import : sinon, des retraits lents finiraient sans issue."""
+    for week in range(1, 4):
+        full.keep(lambda lines, week=week: lines[40 * week:])
+        importer.publish(data, NOW + timedelta(weeks=week))
+    assert fiches(data) == 1095 < importer.MINIMUM["catalogue"] and not capsys.readouterr().err
+
+
+def run(monkeypatch, *arguments: str) -> None:
+    monkeypatch.setattr("sys.argv", ["importer", *arguments])
+    importer.main()
+
+
+def test_lost_catalogue_can_be_accepted_once(full, data, monkeypatch, capsys):
+    """133 musées fermés, retirés en une fois : refusé, puis accepté à la main ; le contrôle revient dès l'import suivant."""
+    full.keep(lambda lines: lines[133:])
+    for source in ((), ("--accept", "workbook")):
+        run(monkeypatch, *source)
+        assert fiches(data) == 1215 and "--accept catalogue" in capsys.readouterr().err
+    run(monkeypatch, "--accept", "catalogue")
+    assert fiches(data) == 1082 and not capsys.readouterr().err
+    run(monkeypatch)
+    assert fiches(data) == 1082 and not capsys.readouterr().err
+    full.keep(lambda lines: lines[400:])
+    run(monkeypatch)
+    assert fiches(data) == 1082 and "--accept catalogue" in capsys.readouterr().err
+
+
+def test_lost_workbook_can_be_accepted(served, producer, monkeypatch, capsys):
+    empty_years(producer)
+    run(monkeypatch)
+    assert "--accept workbook" in capsys.readouterr().err
+    run(monkeypatch, "--accept", "workbook")
+    assert not capsys.readouterr().err and meta(served)["sources"]["workbook"]["fetched_at"] != "2026-12-31T11:00:00+00:00"
+
+
+@pytest.mark.parametrize("name", ["lignes perdues", "une année amputée", "valeurs effacées"])
+def test_lost_attendance_can_be_accepted(name, served, producer, monkeypatch):
+    before = current(served)
+    BAD[name](producer)
+    for source in ((), ("--accept", "catalogue")):
+        with pytest.raises(ValueError, match="--accept attendance"):
+            run(monkeypatch, *source)
+    assert current(served) == before
+    run(monkeypatch, "--accept", "attendance")
+    accepted = meta(served)["usable"], meta(served)["rows"]
+    run(monkeypatch)
+    assert current(served) != before and (meta(served)["usable"], meta(served)["rows"]) == accepted
+
+
+@pytest.mark.parametrize("name", ["vide", "page d'erreur", "autre encodage", "sans ligne"])
+def test_accepting_does_not_take_an_unreadable_attendance(name, served, producer, monkeypatch):
+    before = current(served)
+    (BAD | {"sans ligne": first_lines("attendance", 1)})[name](producer)
+    with pytest.raises(ValueError):
+        run(monkeypatch, "--accept", "attendance")
+    assert current(served) == before and not list(served.glob("*.local"))
+
+
+@pytest.mark.parametrize("name", ["muséofile vide", "muséofile html", "muséofile sans colonne", "muséofile sans ligne", "muséofile 503",
+                                  "classeur abîmé", "classeur sans ligne"])
+def test_accepting_does_not_take_an_unreadable_secondary_source(name, served, producer, monkeypatch):
+    def no_museum(producer):
+        book = openpyxl.load_workbook(io.BytesIO(ORIGINALS["workbook"]))
+        book.worksheets[0].delete_rows(2, 5000)
+        raw = io.BytesIO()
+        book.save(raw)
+        producer.files["workbook"] = raw.getvalue()
+
+    source, edit = (SECONDARY | {"muséofile sans ligne": ("catalogue", first_lines("catalogue", 1)),
+                                 "classeur sans ligne": ("workbook", no_museum)})[name]
+    kept = (served / f"current/sources/{source}.csv.gz").read_bytes()
+    edit(producer)
+    run(monkeypatch, "--accept", source)
+    assert (served / f"current/sources/{source}.csv.gz").read_bytes() == kept
+
+
+@pytest.mark.parametrize("arguments", [["--accept"], ["--accept", "museofile"], ["--accept", "catalogue", "workbook"], ["--accept=catalogue"], ["--acept", "catalogue"]])
+def test_accept_takes_one_known_source(arguments, served, producer, monkeypatch):
+    with pytest.raises(SystemExit):
+        run(monkeypatch, *arguments)
+    assert not producer.requests
+
+
+def test_meta_gives_the_age_of_each_source(served, producer):
+    """La date d'une source n'avance pas quand elle n'est pas vérifiée. Celle de la fréquentation reste celle de l'ensemble."""
+    client = TestClient(app)
+    first, second = "2026-12-31T11:00:00Z", "2027-01-07T11:00:00Z"
+    producer.failures = {"catalogue": 404}
+    importer.publish(served, NOW + timedelta(weeks=1))
+    answer = client.get(f"{API}/meta").json()
+    assert {name: file["checked_at"] for name, file in answer["files"].items()} == {"attendance": second, "catalogue": first, "workbook": second}
+    assert answer["checked_at"] == second and {file["fetched_at"] for file in answer["files"].values()} == {first}
+    found = meta(served)  # un instantané de la 1.0.3 n'a pas de date par source : son import les avait toutes vérifiées
+    for source in found["sources"].values():
+        del source["checked_at"]
+    (served / "current/meta.json").write_text(json.dumps(found))
+    assert {file["checked_at"] for file in client.get(f"{API}/meta").json()["files"].values()} == {second}
+
+
+def test_slow_source_leaves_time_to_the_next(served, producer, monkeypatch, capsys):
+    """Muséofile au compte-gouttes : le classeur, sain, est quand même vérifié."""
+    monkeypatch.setattr(importer, "MAX_SECONDS", 1)
+    producer.failures = {"catalogue": "slow"}
+    importer.publish(served, NOW + timedelta(weeks=1))
+    sources = meta(served)["sources"]
+    assert (sources["catalogue"]["checked_at"], sources["workbook"]["checked_at"]) == ("2026-12-31T11:00:00+00:00", "2027-01-07T11:00:00+00:00")
+    assert len(capsys.readouterr().err.splitlines()) == 1
 
 
 def test_both_secondary_sources_down(served, producer, capsys):
@@ -299,7 +470,7 @@ def test_bad_secondary_source_without_a_good_copy_stops_the_import(name, edit, d
         file.write_bytes(damage)
         with pytest.raises(errors):
             importer.publish(data, NOW)
-    assert current(data) == before and not list(data.glob("*.partial"))
+    assert current(data) == before and not list(data.glob("*.local"))
 
 
 def test_bad_attendance_stops_the_import_even_without_the_others(served, producer):
@@ -317,7 +488,7 @@ def test_bad_source_keeps_the_snapshot(served, producer, edit):
     edit(producer)
     with pytest.raises(ValueError):
         importer.publish(served, NOW)
-    assert current(served) == before and not list(served.glob("*.partial"))
+    assert current(served) == before and not list(served.glob("*.local"))
 
 
 def test_first_import_needs_a_complete_file(data, producer, monkeypatch):
@@ -359,19 +530,6 @@ def test_sample_and_producer_are_not_mixed(served, producer, monkeypatch):
     monkeypatch.setenv("SOURCE_URL", producer.url)
     importer.publish(served, NOW)
     assert [etag for _, etag in producer.requests] == [None] * 3 and meta(served)["sample"] is False
-
-
-def test_two_imports_wait_for_each_other(served):
-    """Tant qu'un autre import ou un retour en arrière tient le verrou, rien ne commence."""
-    before = current(served)
-    with ThreadPoolExecutor() as pool:
-        with importer.exclusive(served):
-            waiting = [pool.submit(importer.publish, served, NOW) for _ in range(2)]
-            with pytest.raises(TimeoutError):
-                waiting[0].result(timeout=0.5)
-            assert current(served) == before and not list(served.glob("*.partial"))
-        assert [found.result()["rows"] for found in waiting] == [meta(served)["rows"]] * 2
-    assert len(list(served.glob("[0-9]*Z"))) == 2
 
 
 def test_server_mode_writes_only_in_its_folder(served, monkeypatch):

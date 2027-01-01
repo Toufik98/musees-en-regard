@@ -1,5 +1,14 @@
 # Changements
 
+## 1.0.5
+- Muséofile ou classeur 2001-2016 vidé de ses valeurs, ou aux identifiants réécrits : il ne remplace plus la bonne copie. Les domaines et les codes restent.
+- API : `files.*.checked_at`, dans `/api/v1/meta`, donne la dernière vérification réussie de chaque source.
+- Muséofile très lent : le classeur est quand même vérifié.
+- Fiches retirées de Muséofile en une fois, jusqu'à 5 % : acceptées. Au-delà, l'ancienne copie reste.
+- Deux imports en même temps : le second s'arrête aussitôt, au lieu de pouvoir abîmer le premier. Cela vaut aussi pour `--accept` et `--restore`.
+- Import : une option mal écrite arrête la commande, au lieu de lancer un import.
+- Import : `--accept` prend une source refusée pour sa perte, si le producteur a vraiment changé. Plus aucun refus de ce genre n'est sans issue.
+
 ## 1.0.4
 - Source secondaire en panne chez le producteur, Muséofile ou classeur 2001-2016 : la fréquentation continue d'avancer, avec la dernière copie reçue.
 

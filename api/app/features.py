@@ -250,6 +250,7 @@ class Findings(Model):
 class File(Model):
     published_at: datetime | None
     fetched_at: datetime
+    checked_at: Annotated[datetime, Field(description="Dernière vérification réussie de cette source, même sans changement chez le producteur")]
     sha256: Annotated[str, Field(description="Empreinte de la version gardée ; celle d'origine pour attendance")]
     page: str
 
@@ -280,7 +281,7 @@ class Rules(Model):
 
 class Meta(Model):
     snapshot: str
-    checked_at: Annotated[datetime, Field(description="Dernière vérification réussie auprès du producteur")]
+    checked_at: Annotated[datetime, Field(description="Dernière vérification réussie de la fréquentation auprès du producteur")]
     stale: Annotated[bool, Field(description="Vrai après 14 jours sans vérification réussie")]
     sample: Annotated[bool, Field(description="Vrai si l'application sert l'extrait figé")]
     files: dict[Literal["attendance", "catalogue", "workbook"], File]
@@ -503,7 +504,9 @@ def meta(response: Response) -> dict:
     keys = ("checked_at", "sample", "years", "museums", "complete_museums", "rows", "coverage", "findings", "regions", "domains",
             "domain_corrections", "groupings")
     return {"snapshot": data.name, "stale": is_stale(data.meta), **{key: data.meta[key] for key in keys},
-            "files": {name: {key: entry[key] for key in ("published_at", "fetched_at", "sha256")} | {"page": PAGES[name]}
+            # Un instantané de la 1.0.3 n'a pas de date par source : son import les avait toutes vérifiées.
+            "files": {name: {key: entry[key] for key in ("published_at", "fetched_at", "sha256")}
+                      | {"checked_at": entry.get("checked_at", data.meta["checked_at"]), "page": PAGES[name]}
                       for name, entry in data.meta["sources"].items()},
             "rules": {"share_break_pts": museums.SHARE_BREAK_PTS, "size_ratio_max": museums.SIZE_RATIO_MAX,
                       "stale_after_days": STALE_AFTER.days, "disrupted_years": [2020, 2021]},

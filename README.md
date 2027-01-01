@@ -42,9 +42,23 @@ Rythme prévu : une fois par semaine ; les données sont annuelles. Un import es
 
 - l'instantané précédent reste servi, et `stale` passe à vrai dans `/health` 14 jours après la dernière vérification réussie ;
 - l'erreur est écrite par la tâche d'import, avec ce qui a manqué ;
-- si le producteur a retiré ces lignes volontairement, vérifier puis changer `MAX_LOSS_PERCENT`.
+- si le producteur a vraiment retiré ces lignes : voir [Prendre une source refusée](#prendre-une-source-refusée).
 
-Muséofile (villes, domaines) ou le classeur 2001-2016 en panne n'arrête pas l'import : la copie en service est reprise avec ses dates, et la fréquentation avance. Le journal le dit, « source … du producteur inutilisable », et `last_checks` donne dans le bilan la dernière vérification réussie de chaque source. `stale` reste faux. Sans copie intacte en service, l'import échoue.
+Muséofile (villes, domaines) ou le classeur 2001-2016 en panne n'arrête pas l'import : la copie en service est reprise avec ses dates, et la fréquentation avance. Le journal le dit, « source … du producteur inutilisable », et `last_checks` donne dans le bilan la dernière vérification réussie de chaque source. `stale` reste faux : c'est `files.*.checked_at`, dans `/api/v1/meta`, qui donne l'âge de chaque source. Sans copie intacte en service, l'import échoue.
+
+Une copie est aussi gardée si le nouveau fichier, même bien formé, en a trop perdu : plus de 5 % des fiches, des villes ou des domaines de Muséofile, plus de 1 % des musées ou des valeurs du classeur. Les raisons de ces seuils sont dans `importer.py`.
+
+### Prendre une source refusée
+
+Un refus pour perte se répète à chaque import, jusqu'à ce que le producteur se corrige. S'il a vraiment changé, l'erreur ou le journal donne la commande, à lancer après avoir regardé le fichier :
+
+```sh
+docker compose run --rm musees-en-regard-job-import python -m app.importer --accept catalogue   # ou attendance, workbook
+```
+
+Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible, incomplet ou sans aucune ligne reste refusé. Un seul import à la fois : pendant un autre, la commande s'arrête aussitôt sans rien changer, et il faut la relancer. Pour revenir en arrière : [Restaurer](#restaurer).
+
+Limite : l'import voit ce qui manque, pas ce qui est faux. Des valeurs remplies mais fausses passent, comme une perte lente, sous 5 % des fiches à chaque import.
 
 ## Données et limites
 
