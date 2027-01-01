@@ -56,7 +56,7 @@ Un refus pour perte se répète à chaque import, jusqu'à ce que le producteur 
 docker compose run --rm musees-en-regard-job-import python -m app.importer --accept catalogue   # ou attendance, workbook
 ```
 
-Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible, incomplet ou sans aucune ligne reste refusé. Ne pas la lancer pendant l'import de la semaine : elle efface les dossiers `.partial`. Pour revenir en arrière : [Restaurer](#restaurer).
+Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible, incomplet ou sans aucune ligne reste refusé. Un seul import à la fois : pendant un autre, la commande s'arrête aussitôt sans rien changer, et il faut la relancer. Pour revenir en arrière : [Restaurer](#restaurer).
 
 ## Données et limites
 

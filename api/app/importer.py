@@ -256,22 +256,27 @@ def dump(value) -> bytes:
 # ------------------------------------------------------------------ publication
 @contextmanager
 def exclusive(data: Path) -> Iterator[None]:
-    """Un seul import ou retour en arrière à la fois ; le suivant attend."""
+    """Un seul import ou retour en arrière à la fois ; le suivant s'arrête aussitôt. Le fichier est dans le volume, donc commun à tous
+    les conteneurs ; le verrou appartient au programme, et disparaît avec lui même s'il est tué."""
     with open(data / ".lock", "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Un autre import ou retour en arrière est déjà en cours : rien n'a changé. À relancer quand il sera fini.") from None
         yield
 
 
 def publish(data: Path, now: datetime, accepted: str | None = None) -> dict:
-    """Sur le poste : même bascule que run-jobs, qui s'en charge lui-même sur le serveur."""
+    """Commande lancée à la main : même bascule que run-jobs. Il prépare et publie ses dossiers .partial hors du verrou :
+    ceux d'ici ont un autre nom, pour qu'aucun n'efface ceux de l'autre."""
     with exclusive(data):
         name = f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
-        for left in data.glob("*.partial"):
+        for left in data.glob("*.local"):
             shutil.rmtree(left)
-        partial = data / f"{name}.partial"
+        partial = data / f"{name}.local"
         partial.mkdir()
         try:
-            meta = write(partial, data / "current", now, accepted)
+            meta = write(partial, (data / "current").resolve(), now, accepted)
         except BaseException:
             shutil.rmtree(partial)
             raise
@@ -285,7 +290,7 @@ def publish(data: Path, now: datetime, accepted: str | None = None) -> dict:
 
 def activate(data: Path, name: str) -> None:
     """Remplace le lien current d'un seul coup."""
-    following = data / ".next"
+    following = data / ".next.local"  # run-jobs a le sien, .next
     following.unlink(missing_ok=True)
     following.symlink_to(name)
     following.replace(data / "current")
@@ -321,7 +326,11 @@ def main() -> None:
             raise SystemExit(f"Une seule source à la fois : --accept {' ou --accept '.join(RESOURCES)}")
         accepted = sys.argv[2]
     target = os.environ.get("SNAPSHOT")
-    meta = write(Path(target), data / "current", now, accepted) if target else publish(data, now, accepted)
+    if target:  # run-jobs fournit le dossier et bascule lui-même
+        with exclusive(data):
+            meta = write(Path(target), (data / "current").resolve(), now, accepted)
+    else:
+        meta = publish(data, now, accepted)
     downloaded = [name for name, entry in meta["sources"].items() if entry["fetched_at"] == now.isoformat(timespec="seconds") and not meta["sample"]]
     print(json.dumps({key: meta[key] for key in ("museums", "rows", "usable", "groupings", "names_to_review", "checked_at")} | {
         "downloaded": downloaded, "last_checks": {name: entry["checked_at"] for name, entry in meta["sources"].items()}, "seconds": round(time.monotonic() - started, 1),

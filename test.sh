@@ -36,10 +36,10 @@ job; second=$(get "$pair" | sha256sum); two=$(get /health)
 undated() { sed -E 's/"checked_at":"[^"]*"//'; }
 cmp <(get '/api/v1/compare?a=2903901&b=5603401' | undated) <(undated <web/reference/compare.json)
 if [ -n "${E2E:-}" ]; then (cd web && npm run build && npx playwright test); fi
-# Un import tué en cours de route laisse un dossier .partial et ne change rien à ce qui est servi.
+# Un import tué en cours de route laisse un dossier .local et ne change rien à ce qui est servi.
 job sh -c 'python -m app.importer &
-  until ls -d /data/*.partial 2>/dev/null; do kill -0 $! || exit 1; sleep 0.02; done
-  kill -9 $! && ls -d /data/*.partial'
+  until ls -d /data/*.local 2>/dev/null; do kill -0 $! || exit 1; sleep 0.02; done
+  kill -9 $! && ls -d /data/*.local'
 [ "$(get /health)" = "$two" ]
 # Retour à l'instantané précédent, visible dans /health.
 job python -m app.importer --restore

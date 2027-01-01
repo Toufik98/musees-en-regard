@@ -6,7 +6,6 @@ import json
 import re
 import shutil
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
@@ -60,7 +59,7 @@ def test_c15_twice(served, producer):
     assert meta(served)["checked_at"] == "2027-01-07T11:00:00+00:00"
     assert {source["fetched_at"] for source in meta(served)["sources"].values()} == {"2026-12-31T11:00:00+00:00"}
     importer.publish(served, NOW + timedelta(days=14))
-    assert len(list(served.glob("[0-9]*Z"))) == 2 and not list(served.glob("*.partial"))
+    assert len(list(served.glob("[0-9]*Z"))) == 2 and not list(served.glob("*.local"))
 
 
 def test_c15_full_extract_twice(data, monkeypatch):
@@ -121,7 +120,7 @@ def test_outage_keeps_the_snapshot(served, producer, failure):
     with pytest.raises((OSError, ValueError)):
         importer.publish(served, NOW)
     assert len(producer.requests) == (1 if failure in (403, 404) else 3)
-    assert current(served) == before and content(before) == files and not list(served.glob("*.partial"))
+    assert current(served) == before and content(before) == files and not list(served.glob("*.local"))
     assert TestClient(app).get(f"{API}/museums/{CONCARNEAU}").status_code == 200
 
 
@@ -149,10 +148,10 @@ def test_c15_interrupted(served, monkeypatch):
         patch.setattr(importer, "check", interrupted)
         with pytest.raises(KeyboardInterrupt):
             importer.publish(served, NOW)
-    assert current(served) == before and not list(served.glob("*.partial"))
-    (served / "20270101T000000Z.partial").mkdir()  # laissé par une coupure de courant
+    assert current(served) == before and not list(served.glob("*.local"))
+    (served / "20270101T000000000000Z.local").mkdir()  # laissé par une coupure de courant
     importer.publish(served, NOW)
-    assert current(served) != before and not list(served.glob("*.partial"))
+    assert current(served) != before and not list(served.glob("*.local"))
 
 
 def lose(rows: int):
@@ -367,7 +366,7 @@ def test_accepting_does_not_take_an_unreadable_attendance(name, served, producer
     (BAD | {"sans ligne": first_lines("attendance", 1)})[name](producer)
     with pytest.raises(ValueError):
         run(monkeypatch, "--accept", "attendance")
-    assert current(served) == before and not list(served.glob("*.partial"))
+    assert current(served) == before and not list(served.glob("*.local"))
 
 
 @pytest.mark.parametrize("name", ["muséofile vide", "muséofile html", "muséofile sans colonne", "muséofile sans ligne", "muséofile 503",
@@ -471,7 +470,7 @@ def test_bad_secondary_source_without_a_good_copy_stops_the_import(name, edit, d
         file.write_bytes(damage)
         with pytest.raises(errors):
             importer.publish(data, NOW)
-    assert current(data) == before and not list(data.glob("*.partial"))
+    assert current(data) == before and not list(data.glob("*.local"))
 
 
 def test_bad_attendance_stops_the_import_even_without_the_others(served, producer):
@@ -489,7 +488,7 @@ def test_bad_source_keeps_the_snapshot(served, producer, edit):
     edit(producer)
     with pytest.raises(ValueError):
         importer.publish(served, NOW)
-    assert current(served) == before and not list(served.glob("*.partial"))
+    assert current(served) == before and not list(served.glob("*.local"))
 
 
 def test_first_import_needs_a_complete_file(data, producer, monkeypatch):
@@ -531,19 +530,6 @@ def test_sample_and_producer_are_not_mixed(served, producer, monkeypatch):
     monkeypatch.setenv("SOURCE_URL", producer.url)
     importer.publish(served, NOW)
     assert [etag for _, etag in producer.requests] == [None] * 3 and meta(served)["sample"] is False
-
-
-def test_two_imports_wait_for_each_other(served):
-    """Tant qu'un autre import ou un retour en arrière tient le verrou, rien ne commence."""
-    before = current(served)
-    with ThreadPoolExecutor() as pool:
-        with importer.exclusive(served):
-            waiting = [pool.submit(importer.publish, served, NOW) for _ in range(2)]
-            with pytest.raises(TimeoutError):
-                waiting[0].result(timeout=0.5)
-            assert current(served) == before and not list(served.glob("*.partial"))
-        assert [found.result()["rows"] for found in waiting] == [meta(served)["rows"]] * 2
-    assert len(list(served.glob("[0-9]*Z"))) == 2
 
 
 def test_server_mode_writes_only_in_its_folder(served, monkeypatch):

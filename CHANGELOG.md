@@ -5,6 +5,7 @@
 - API : `files.*.checked_at`, dans `/api/v1/meta`, donne la dernière vérification réussie de chaque source.
 - Muséofile très lent : le classeur est quand même vérifié.
 - Fiches retirées de Muséofile en une fois, jusqu'à 5 % : acceptées. Au-delà, l'ancienne copie reste.
+- Deux imports en même temps : le second s'arrête aussitôt, au lieu de pouvoir abîmer le premier. Cela vaut aussi pour `--accept` et `--restore`.
 - Import : `--accept` prend une source refusée pour sa perte, si le producteur a vraiment changé. Plus aucun refus de ce genre n'est sans issue.
 
 ## 1.0.4
