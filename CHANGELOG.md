@@ -1,6 +1,6 @@
 # Changements
 
-## Non publié
+## 1.0.5
 - Muséofile ou classeur 2001-2016 vidé de ses valeurs, ou aux identifiants réécrits : il ne remplace plus la bonne copie. Les domaines et les codes restent.
 - API : `files.*.checked_at`, dans `/api/v1/meta`, donne la dernière vérification réussie de chaque source.
 - Muséofile très lent : le classeur est quand même vérifié.
