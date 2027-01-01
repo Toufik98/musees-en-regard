@@ -44,7 +44,9 @@ Rythme prévu : une fois par semaine ; les données sont annuelles. Un import es
 - l'erreur est écrite par la tâche d'import, avec ce qui a manqué ;
 - si le producteur a retiré ces lignes volontairement, vérifier puis changer `MAX_LOSS_PERCENT`.
 
-Muséofile (villes, domaines) ou le classeur 2001-2016 en panne n'arrête pas l'import : la copie en service est reprise avec ses dates, et la fréquentation avance. Le journal le dit, « source … du producteur inutilisable », et `last_checks` donne dans le bilan la dernière vérification réussie de chaque source. `stale` reste faux. Sans copie intacte en service, l'import échoue.
+Muséofile (villes, domaines) ou le classeur 2001-2016 en panne n'arrête pas l'import : la copie en service est reprise avec ses dates, et la fréquentation avance. Le journal le dit, « source … du producteur inutilisable », et `last_checks` donne dans le bilan la dernière vérification réussie de chaque source. `stale` reste faux : c'est `files.*.checked_at`, dans `/api/v1/meta`, qui donne l'âge de chaque source. Sans copie intacte en service, l'import échoue.
+
+Une copie est aussi gardée si le nouveau fichier, même bien formé, laisse vides plus de 1 % des valeurs qu'elle remplit, colonne par colonne et musée par musée.
 
 ## Données et limites
 

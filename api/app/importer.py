@@ -48,7 +48,7 @@ HOSTS = {"https://ministere-culture.s3.sbg.io.cloud.ovh.net", "https://static.da
 PARIS = ZoneInfo("Europe/Paris")
 RETRY_AFTER = (5, 15)
 MAX_BYTES = 20_000_000  # le plus gros fait 3,4 Mo
-MAX_SECONDS = 300
+MAX_SECONDS = 300  # par source : une source lente ne prend pas le temps des autres
 # Observé le 31 décembre 2026 : 12 292 lignes, 10 696 utilisables, 1 215 fiches Muséofile, 1 241 musées du classeur.
 MINIMUM = {"rows": 12_000, "usable": 10_400, "catalogue": 1_150, "workbook": 1_200}
 MAX_LOSS_PERCENT = 1
@@ -158,13 +158,15 @@ def published(source: dict) -> str | None:
 def fetch_secondary(name: str, previous: Path, before: dict, now: datetime, deadline: float) -> tuple[bytes, dict]:
     """Muséofile ou le classeur, qui complètent la fréquentation. En panne, la copie en service est reprise avec son ETag
     et ses dates : le passage suivant redemande donc le fichier."""
+    kept = in_service(name, previous, before)
     try:
         raw, source = fetch(name, previous, before, now, deadline)
         enough(name, len({row[0] for row in csv.reader(io.StringIO(raw.decode()))}) - 1, before)  # identifiants, sans l'en-tête
+        if kept:
+            still_filled(raw, kept[0])
         published(source)  # une date illisible rend aussi le fichier mauvais
         return raw, source
     except Exception as error:
-        kept = in_service(name, previous, before)
         if not kept:
             raise
         print(f"source « {name} » du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:200]}) : copie du "
@@ -181,6 +183,18 @@ def enough(key: str, count: int, before: dict) -> None:
         raise ValueError(f"perte anormale : {count} pour « {key} », contre {before[key]} dans l'instantané en service")
 
 
+def still_filled(raw: bytes, kept: bytes) -> None:
+    """Un fichier bien formé peut être vidé : ce que la copie en service remplit doit le rester, colonne par colonne."""
+    def filled(content: bytes) -> dict[str, set[str]]:
+        header, *rows = csv.reader(io.StringIO(content.decode()))
+        return {column: {row[0] for row in rows if row[place].strip()} for place, column in enumerate(header)}
+
+    new = filled(raw)
+    for column, known in filled(kept).items():
+        if 100 * len(known & new[column]) < (100 - MAX_LOSS_PERCENT) * len(known):
+            raise ValueError(f"valeurs perdues : {len(known & new[column])} remplies pour « {column} » sur les {len(known)} en service")
+
+
 def check(summary: dict, before: dict) -> None:
     """Refuse un fichier incomplet, ou qui a perdu des lignes ou des valeurs depuis l'instantané en service."""
     for key in MINIMUM:
@@ -193,14 +207,14 @@ def check(summary: dict, before: dict) -> None:
 
 def write(folder: Path, previous: Path, now: datetime) -> dict:
     source = os.environ.get("SOURCE_URL") or SOURCE
-    meta_file, deadline = previous / "meta.json", time.monotonic() + MAX_SECONDS
+    meta_file = previous / "meta.json"
     before = json.loads(meta_file.read_text()) if meta_file.exists() else {}
     if (before.get("format"), before.get("source")) != (FORMAT, source):
         before = {}  # autre forme ou autre source : rien à comparer ni à reprendre
     raws, sources, files = {}, {}, {}
     for name in RESOURCES:
         read = fetch if name == "attendance" else fetch_secondary
-        raws[name], sources[name] = read(name, previous, before, now, deadline)
+        raws[name], sources[name] = read(name, previous, before, now, time.monotonic() + MAX_SECONDS)
     found, summary = museums.build(raws["attendance"], raws["catalogue"], raws["workbook"], now.astimezone(PARIS).year)
     check(summary, before)
 

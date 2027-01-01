@@ -1,4 +1,5 @@
 """Import : contrat du producteur, répétition, reprise, source abîmée, bascule et retour en arrière. C15."""
+import csv
 import gzip
 import io
 import json
@@ -210,7 +211,34 @@ def lose_two_percent(producer):
     producer.files["catalogue"] = b"".join(lines[:-len(lines) // 50 - 1])
 
 
+def edit_catalogue(change):
+    def edit(producer):
+        rows = list(csv.DictReader(io.StringIO(ORIGINALS["catalogue"].decode("utf-8-sig")), delimiter="|"))
+        text = io.StringIO()
+        writer = csv.DictWriter(text, rows[0], delimiter="|")
+        writer.writeheader()
+        writer.writerows(row | change(row) for row in rows)
+        producer.files["catalogue"] = text.getvalue().encode()
+    return edit
+
+
+def empty_years(producer):
+    """Classeur bien formé, mêmes musées, mais plus rien en 2015."""
+    book = openpyxl.load_workbook(io.BytesIO(ORIGINALS["workbook"]))
+    sheet = book.worksheets[0]
+    column = [str(cell.value) for cell in sheet[1]].index("2015") + 1
+    for line in range(2, sheet.max_row + 1):
+        sheet.cell(line, column).value = None
+    raw = io.BytesIO()
+    book.save(raw)
+    producer.files["workbook"] = raw.getvalue()
+
+
 SECONDARY = {
+    "muséofile domaines vides": ("catalogue", edit_catalogue(lambda row: {"Domaine_thematique": ""})),
+    "muséofile villes vides": ("catalogue", edit_catalogue(lambda row: {"Ville": " "})),
+    "muséofile identifiants réécrits": ("catalogue", edit_catalogue(lambda row: {"Identifiant": row["Identifiant"].replace("M", "MUSEO-")})),
+    "classeur année vide": ("workbook", empty_years),
     "muséofile vide": ("catalogue", whole("catalogue", b"")), "muséofile html": ("catalogue", whole("catalogue", HTML)),
     "muséofile sans colonne": ("catalogue", whole("catalogue", b"Identifiant|Ville\nM1|X\n")),
     "muséofile incomplet": ("catalogue", first_lines("catalogue", 20)), "muséofile amputé": ("catalogue", lose_two_percent),
@@ -247,6 +275,32 @@ def test_bad_secondary_source_does_not_hold_attendance_back(name, edit, served, 
     importer.publish(served, NOW + timedelta(weeks=4))
     assert dict(producer.requests)[name] == good["etag"] and not capsys.readouterr().err  # bon ETag redemandé, réponse 304
     assert meta(served)["sources"][name] == good | {"checked_at": "2027-01-28T11:00:00+00:00"}
+
+
+def test_meta_gives_the_age_of_each_source(served, producer):
+    """La date d'une source n'avance pas quand elle n'est pas vérifiée. Celle de la fréquentation reste celle de l'ensemble."""
+    client = TestClient(app)
+    first, second = "2026-12-31T11:00:00Z", "2027-01-07T11:00:00Z"
+    producer.failures = {"catalogue": 404}
+    importer.publish(served, NOW + timedelta(weeks=1))
+    answer = client.get(f"{API}/meta").json()
+    assert {name: file["checked_at"] for name, file in answer["files"].items()} == {"attendance": second, "catalogue": first, "workbook": second}
+    assert answer["checked_at"] == second and {file["fetched_at"] for file in answer["files"].values()} == {first}
+    found = meta(served)  # un instantané de la 1.0.3 n'a pas de date par source : son import les avait toutes vérifiées
+    for source in found["sources"].values():
+        del source["checked_at"]
+    (served / "current/meta.json").write_text(json.dumps(found))
+    assert {file["checked_at"] for file in client.get(f"{API}/meta").json()["files"].values()} == {second}
+
+
+def test_slow_source_leaves_time_to_the_next(served, producer, monkeypatch, capsys):
+    """Muséofile au compte-gouttes : le classeur, sain, est quand même vérifié."""
+    monkeypatch.setattr(importer, "MAX_SECONDS", 1)
+    producer.failures = {"catalogue": "slow"}
+    importer.publish(served, NOW + timedelta(weeks=1))
+    sources = meta(served)["sources"]
+    assert (sources["catalogue"]["checked_at"], sources["workbook"]["checked_at"]) == ("2026-12-31T11:00:00+00:00", "2027-01-07T11:00:00+00:00")
+    assert len(capsys.readouterr().err.splitlines()) == 1
 
 
 def test_both_secondary_sources_down(served, producer, capsys):
