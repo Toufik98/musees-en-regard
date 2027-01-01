@@ -5,6 +5,8 @@ import hashlib
 import io
 import json
 import threading
+import time
+from contextlib import suppress
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -75,13 +77,15 @@ class Producer:
                     return self.reply(302, b"", Location=producer.target.format(names[name]))
                 body = producer.files[name]
                 producer.requests.append((name, self.headers.get("If-None-Match")))
-                status = producer.failures.get(len(producer.requests), producer.failures.get("all", 200))
+                status = producer.failures.get(len(producer.requests), producer.failures.get(name, producer.failures.get("all", 200)))
+                if status == "slow":
+                    return self.trickle()
                 etag = f'"{hashlib.md5(body).hexdigest()}"'
                 if status == 200 and self.headers.get("If-None-Match") == etag:
                     return self.reply(304, b"", ETag=etag)
                 cut = status == "cut"
                 self.reply(200 if cut else status, body[:1000] if cut else body, length=len(body), ETag=etag,
-                           **{"Last-Modified": "Mon, 28 Dec 2026 18:03:48 GMT"})
+                           **{"Last-Modified": producer.modified})
 
             def reply(self, status, body, length=0, **headers):
                 self.send_response(status)
@@ -90,6 +94,14 @@ class Producer:
                 self.send_header("Content-Length", str(length))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def trickle(self):
+                self.send_response(200)
+                self.end_headers()
+                with suppress(OSError):
+                    for _ in range(100):
+                        self.wfile.write(b"x")
+                        time.sleep(0.05)
 
             def log_message(self, *_):
                 pass
@@ -100,6 +112,7 @@ class Producer:
 
     def reset(self) -> None:
         self.files, self.requests, self.failures, self.target = dict(ORIGINALS), [], {}, "/files/{}"
+        self.modified = "Mon, 28 Dec 2026 18:03:48 GMT"
 
     def edit(self, before: str, after: str, name: str = "attendance") -> None:
         text = self.files[name].decode()

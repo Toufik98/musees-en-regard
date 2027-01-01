@@ -1,12 +1,15 @@
 """Import : contrat du producteur, répétition, reprise, source abîmée, bascule et retour en arrière. C15."""
 import gzip
+import io
 import json
 import re
 import shutil
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
+import openpyxl
 import pytest
 from conftest import API, CONCARNEAU, NOW, ORIGINALS, settings
 from fastapi.testclient import TestClient
@@ -182,9 +185,130 @@ BAD = {
     "lignes perdues": lose(20), "une année amputée": lose_a_year, "valeurs effacées": blank, "vide": whole("attendance", b""),
     "page d'erreur": whole("attendance", b"<html>maintenance</html>"), "autre encodage": whole("attendance", "é;è".encode("latin-1")),
     "fichier répété": lambda p: p.files.update(attendance=p.files["attendance"] + b"".join(p.files["attendance"].splitlines(True)[1:])),
-    "muséofile vide": whole("catalogue", b""), "muséofile abîmé": whole("catalogue", b"Identifiant|Ville\nM1|X\n"),
-    "classeur abîmé": whole("workbook", b"PK\x03\x04"), "classeur vide": whole("workbook", b""),
 }
+HTML = b"<!DOCTYPE html><html><body>maintenance</body></html>"
+
+
+def first_lines(name: str, count: int):
+    return lambda producer: producer.files.update({name: b"".join(ORIGINALS[name].splitlines(keepends=True)[:count])})
+
+
+def fail(name: str, failure):
+    return lambda producer: producer.failures.update({name: failure})
+
+
+def small_workbook(producer):
+    book = openpyxl.load_workbook(io.BytesIO(ORIGINALS["workbook"]))
+    book.worksheets[0].delete_rows(10, 500)
+    raw = io.BytesIO()
+    book.save(raw)
+    producer.files["workbook"] = raw.getvalue()
+
+
+def lose_two_percent(producer):
+    lines = ORIGINALS["catalogue"].splitlines(keepends=True)
+    producer.files["catalogue"] = b"".join(lines[:-len(lines) // 50 - 1])
+
+
+SECONDARY = {
+    "muséofile vide": ("catalogue", whole("catalogue", b"")), "muséofile html": ("catalogue", whole("catalogue", HTML)),
+    "muséofile sans colonne": ("catalogue", whole("catalogue", b"Identifiant|Ville\nM1|X\n")),
+    "muséofile incomplet": ("catalogue", first_lines("catalogue", 20)), "muséofile amputé": ("catalogue", lose_two_percent),
+    "muséofile 404": ("catalogue", fail("catalogue", 404)), "muséofile 503": ("catalogue", fail("catalogue", 503)),
+    "muséofile coupé": ("catalogue", fail("catalogue", "cut")),
+    "classeur vide": ("workbook", whole("workbook", b"")), "classeur html": ("workbook", whole("workbook", HTML)),
+    "classeur abîmé": ("workbook", whole("workbook", b"PK\x03\x04")), "classeur incomplet": ("workbook", small_workbook),
+    "classeur 404": ("workbook", fail("workbook", 404)), "classeur 503": ("workbook", fail("workbook", 503)),
+    "classeur coupé": ("workbook", fail("workbook", "cut")),
+}
+
+
+@pytest.mark.parametrize(("name", "edit"), SECONDARY.values(), ids=SECONDARY)
+def test_bad_secondary_source_does_not_hold_attendance_back(name, edit, served, producer, capsys):
+    """Muséofile et le classeur complètent la fréquentation : celui en service est repris, avec son ETag et ses dates."""
+    good, kept = meta(served)["sources"][name], (served / f"current/sources/{name}.csv.gz").read_bytes()
+    client = TestClient(app)
+    domains = client.get(f"{API}/museums/{CONCARNEAU}").json()["domains"]
+    producer.edit(";2024;24327;18487;42814;", ";2024;24327;18488;42815;")
+    edit(producer)
+    producer.modified = "Mon, 04 Jan 2027 18:00:00 GMT"
+    capsys.readouterr()
+    for week in (1, 2, 3):  # deux instantanés gardés : la copie doit passer de l'un à l'autre
+        importer.publish(served, NOW + timedelta(weeks=week))
+        assert meta(served)["sources"][name] == good and (served / f"current/sources/{name}.csv.gz").read_bytes() == kept
+        journal = capsys.readouterr().err.splitlines()
+        assert len(journal) == 1 and journal[0].startswith(f"source « {name} » du producteur inutilisable (")
+        assert "copie du 2026-12-28T18:03:48+00:00 gardée, vérifiée pour la dernière fois le 2026-12-31T11:00:00+00:00" in journal[0]
+    museum, files = client.get(f"{API}/museums/{CONCARNEAU}").json(), client.get(f"{API}/meta").json()["files"]
+    assert museum["years"][-1]["total"] == 42815 and museum["domains"] == domains
+    assert files[name]["published_at"] == "2026-12-28T18:03:48Z" and files["attendance"]["published_at"] == "2027-01-04T18:00:00Z"
+    producer.files[name], producer.failures = ORIGINALS[name], {}
+    producer.requests.clear()
+    importer.publish(served, NOW + timedelta(weeks=4))
+    assert dict(producer.requests)[name] == good["etag"] and not capsys.readouterr().err  # bon ETag redemandé, réponse 304
+    assert meta(served)["sources"][name] == good | {"checked_at": "2027-01-28T11:00:00+00:00"}
+
+
+def test_both_secondary_sources_down(served, producer, capsys):
+    producer.failures = {"catalogue": 503, "workbook": 404}
+    before = content(served / "current")
+    importer.publish(served, NOW)
+    assert content(served / "current") == before and len(capsys.readouterr().err.splitlines()) == 2
+
+
+def test_slow_secondary_source_is_dropped_in_time(served, producer, monkeypatch):
+    """Un envoi au compte-gouttes ne retient pas la fréquentation jusqu'à l'arrêt de la tâche."""
+    monkeypatch.setattr(importer, "MAX_SECONDS", 1)
+    producer.failures, started = {"workbook": "slow"}, time.monotonic()
+    importer.publish(served, NOW)
+    assert time.monotonic() - started < 4
+
+
+def test_copy_kept_from_an_older_version(served, producer, capsys):
+    """Un instantané écrit avant « checked_at » par source : la date de sa vérification en tient lieu."""
+    found = meta(served)
+    for source in found["sources"].values():
+        source.pop("checked_at", None)
+    (served / "current/meta.json").write_text(json.dumps(found))
+    producer.failures = {"catalogue": 503}
+    importer.publish(served, NOW + timedelta(weeks=1))
+    assert meta(served)["sources"]["catalogue"]["checked_at"] == "2026-12-31T11:00:00+00:00"
+    assert "dernière fois le 2026-12-31T11:00:00+00:00" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["catalogue", "workbook"])
+@pytest.mark.parametrize("edit", [lambda name: whole(name, HTML), lambda name: fail(name, 503)], ids=["html", "503"])
+def test_bad_secondary_source_without_a_good_copy_stops_the_import(name, edit, data, producer, monkeypatch):
+    """Premier import, extrait de l'image ou copie abîmée : rien à reprendre, donc échec et rien de publié."""
+    errors = (ValueError, OSError)
+    edit(name)(producer)
+    with pytest.raises(errors):
+        importer.publish(data, NOW)
+    assert not list(data.glob("[0-9]*"))
+    with monkeypatch.context() as patch:
+        patch.setenv("SOURCE_URL", "sample")
+        importer.publish(data, NOW)
+    with pytest.raises(errors):
+        importer.publish(data, NOW)
+    producer.reset()
+    importer.publish(data, NOW)
+    file, before = data / f"current/sources/{name}.csv.gz", current(data)
+    altered = gzip.compress(gzip.decompress(file.read_bytes()) + b"X,X,X" + b",X,X" * (name == "workbook") + b"\n")
+    edit(name)(producer)
+    for damage in (b"x", altered):
+        file.write_bytes(damage)
+        with pytest.raises(errors):
+            importer.publish(data, NOW)
+    assert current(data) == before and not list(data.glob("*.partial"))
+
+
+def test_bad_attendance_stops_the_import_even_without_the_others(served, producer):
+    before = current(served)
+    producer.failures = {"catalogue": 503, "workbook": 503}
+    producer.files["attendance"] = HTML
+    with pytest.raises(ValueError):
+        importer.publish(served, NOW)
+    assert current(served) == before
 
 
 @pytest.mark.parametrize("edit", BAD.values(), ids=BAD)

@@ -4,8 +4,9 @@
   python -m app.importer --restore [nom]    remet en service l'autre instantané gardé, après contrôle
 
 SOURCE_URL : adresse des ressources de data.gouv.fr, ou « sample », l'extrait complet du 31 décembre 2026 livré dans l'image.
-Une erreur, quelle qu'elle soit, laisse en service l'instantané précédent. Chaque instantané garde les sources
-réduites : une réponse 304 le reconstruit à partir d'elles, avec les règles du moment.
+Une erreur laisse en service l'instantané précédent. Chaque instantané garde les sources réduites : une réponse 304 le
+reconstruit à partir d'elles, avec les règles du moment. Seule exception : Muséofile ou le classeur en panne, qui complètent
+la fréquentation, sont remplacés par leur copie en service ; la fréquentation avance.
 """
 import csv
 import fcntl
@@ -70,12 +71,16 @@ def download(url: str, etag: str | None, deadline: float) -> tuple[bytes, dict] 
             with urllib.request.urlopen(request, timeout=60) as response:
                 if "://".join(urlsplit(response.url)[:2]) not in allowed:
                     raise ValueError(f"redirection vers un autre site : {urlsplit(response.url).netloc}")
-                raw, expected = response.read(MAX_BYTES + 1), response.headers.get("Content-Length")
-                if len(raw) > MAX_BYTES:
-                    raise ValueError("fichier trop grand")
+                raw, expected = bytearray(), response.headers.get("Content-Length")
+                while chunk := response.read1(65536):  # read attendrait tout le fichier, sans regarder l'heure
+                    raw += chunk
+                    if len(raw) > MAX_BYTES:
+                        raise ValueError("fichier trop grand")
+                    if time.monotonic() > deadline:
+                        raise ValueError("téléchargement trop long")
                 if expected and int(expected) != len(raw):
                     raise OSError("téléchargement incomplet")
-                return raw, {"etag": response.headers.get("ETag"), "last_modified": response.headers.get("Last-Modified")}
+                return bytes(raw), {"etag": response.headers.get("ETag"), "last_modified": response.headers.get("Last-Modified")}
         except (OSError, HTTPException) as error:
             code = getattr(error, "code", None)
             if code == 304 and etag:
@@ -119,35 +124,67 @@ def reduce_workbook(raw: bytes) -> bytes:
 REDUCE = {"attendance": lambda raw: raw, "catalogue": reduce_catalogue, "workbook": reduce_workbook}
 
 
+def in_service(name: str, previous: Path, before: dict) -> tuple[bytes, dict] | None:
+    """Source réduite de l'instantané en service et sa provenance, si elle est intacte."""
+    if name not in before.get("sources", {}):
+        return None
+    try:
+        raw = gzip.decompress((previous / f"sources/{name}.csv.gz").read_bytes())
+    except (OSError, EOFError, zlib.error):
+        return None
+    # Un instantané plus ancien n'a pas de date par source. Son import les avait toutes vérifiées : sa date en tient lieu.
+    known = {"checked_at": before["checked_at"]} | before["sources"][name]
+    return (raw, known) if digest(raw) == known["sha256"] else None
+
+
 def fetch(name: str, previous: Path, before: dict, now: datetime, deadline: float) -> tuple[bytes, dict]:
     """Source réduite et sa provenance. Sans changement chez le producteur, celle de l'instantané en service."""
-    base, kept = os.environ.get("SOURCE_URL") or SOURCE, previous / f"sources/{name}.csv.gz"
+    base, seen = os.environ.get("SOURCE_URL") or SOURCE, now.isoformat(timespec="seconds")
     if base == "sample":
         raw = gzip.decompress((SAMPLE / f"{name}.csv.gz").read_bytes())
-        return raw, {"etag": None, "last_modified": SAMPLE_FILES[name], "fetched_at": now.isoformat(timespec="seconds"), "sha256": digest(raw)}
-    known = before.get("sources", {}).get(name)
-    raw = b""
-    if known:
-        try:
-            raw = gzip.decompress(kept.read_bytes())
-        except (OSError, EOFError, zlib.error):
-            pass  # copie abîmée : on retélécharge
-        known = known if digest(raw) == known["sha256"] else None
+        return raw, {"etag": None, "last_modified": SAMPLE_FILES[name], "fetched_at": seen, "checked_at": seen, "sha256": digest(raw)}
+    kept, known = in_service(name, previous, before) or (b"", None)  # copie abîmée : on retélécharge
     received = download(f"{base}/{RESOURCES[name]}", known and known["etag"], deadline)
     if received is None:
-        return raw, known
+        return kept, known | {"checked_at": seen}
     raw = REDUCE[name](received[0])
-    return raw, received[1] | {"fetched_at": now.isoformat(timespec="seconds"), "sha256": digest(raw)}
+    return raw, received[1] | {"fetched_at": seen, "checked_at": seen, "sha256": digest(raw)}
+
+
+def published(source: dict) -> str | None:
+    return source["last_modified"] and parsedate_to_datetime(source["last_modified"]).isoformat()
+
+
+def fetch_secondary(name: str, previous: Path, before: dict, now: datetime, deadline: float) -> tuple[bytes, dict]:
+    """Muséofile ou le classeur, qui complètent la fréquentation. En panne, la copie en service est reprise avec son ETag
+    et ses dates : le passage suivant redemande donc le fichier."""
+    try:
+        raw, source = fetch(name, previous, before, now, deadline)
+        enough(name, len({row[0] for row in csv.reader(io.StringIO(raw.decode()))}) - 1, before)  # identifiants, sans l'en-tête
+        published(source)  # une date illisible rend aussi le fichier mauvais
+        return raw, source
+    except Exception as error:
+        kept = in_service(name, previous, before)
+        if not kept:
+            raise
+        print(f"source « {name} » du producteur inutilisable ({type(error).__name__} : {' '.join(str(error).split())[:200]}) : copie du "
+              f"{published(kept[1])} gardée, vérifiée pour la dernière fois le {kept[1]['checked_at']}, nouvel essai au prochain passage",
+              file=sys.stderr)
+        return kept
 
 
 # ------------------------------------------------------------------ contrôle
+def enough(key: str, count: int, before: dict) -> None:
+    if count < MINIMUM[key]:
+        raise ValueError(f"fichier incomplet : {count} pour « {key} », au moins {MINIMUM[key]} attendus")
+    if 100 * count < (100 - MAX_LOSS_PERCENT) * before.get(key, 0):
+        raise ValueError(f"perte anormale : {count} pour « {key} », contre {before[key]} dans l'instantané en service")
+
+
 def check(summary: dict, before: dict) -> None:
     """Refuse un fichier incomplet, ou qui a perdu des lignes ou des valeurs depuis l'instantané en service."""
-    for key, least in MINIMUM.items():
-        if summary[key] < least:
-            raise ValueError(f"fichier incomplet : {summary[key]} pour « {key} », au moins {least} attendus")
-        if 100 * summary[key] < (100 - MAX_LOSS_PERCENT) * before.get(key, 0):
-            raise ValueError(f"perte anormale : {summary[key]} pour « {key} », contre {before[key]} dans l'instantané en service")
+    for key in MINIMUM:
+        enough(key, summary[key], before)
     rows = {year["year"]: year["rows"] for year in summary["coverage"]}
     for year in before.get("coverage", ()):
         if 100 * rows.get(year["year"], 0) < (100 - MAX_YEAR_LOSS_PERCENT) * year["rows"]:
@@ -162,7 +199,8 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
         before = {}  # autre forme ou autre source : rien à comparer ni à reprendre
     raws, sources, files = {}, {}, {}
     for name in RESOURCES:
-        raws[name], sources[name] = fetch(name, previous, before, now, deadline)
+        read = fetch if name == "attendance" else fetch_secondary
+        raws[name], sources[name] = read(name, previous, before, now, deadline)
     found, summary = museums.build(raws["attendance"], raws["catalogue"], raws["workbook"], now.astimezone(PARIS).year)
     check(summary, before)
 
@@ -175,7 +213,7 @@ def write(folder: Path, previous: Path, now: datetime) -> dict:
         save(f"sources/{name}.csv.gz", gzip.compress(raw, 6, mtime=0))
     save("museums.json", dump(found))
     for entry in sources.values():
-        entry["published_at"] = entry["last_modified"] and parsedate_to_datetime(entry["last_modified"]).isoformat()
+        entry["published_at"] = published(entry)
     meta = {"format": FORMAT, "checked_at": now.astimezone(UTC).isoformat(timespec="seconds"), "sample": source == "sample", "source": source,
             **summary, "sources": sources, "files": files}
     (folder / "meta.json").write_bytes(dump(meta))
@@ -252,7 +290,7 @@ def main() -> None:
     meta = write(Path(target), data / "current", now) if target else publish(data, now)
     downloaded = [name for name, entry in meta["sources"].items() if entry["fetched_at"] == now.isoformat(timespec="seconds") and not meta["sample"]]
     print(json.dumps({key: meta[key] for key in ("museums", "rows", "usable", "groupings", "names_to_review", "checked_at")} | {
-        "downloaded": downloaded, "seconds": round(time.monotonic() - started, 1),
+        "downloaded": downloaded, "last_checks": {name: entry["checked_at"] for name, entry in meta["sources"].items()}, "seconds": round(time.monotonic() - started, 1),
         "peak_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024}))
 
 
