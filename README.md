@@ -37,11 +37,13 @@ La CI (`.github/workflows/ci.yml`) lance ces deux contrôles sur chaque demande 
 - **Première réponse** : le build l'écrit dans la page depuis deux réponses exactes de l'API, `web/reference/compare.json` et `meta.json`. `test.sh` compare la première à l'API ; quand le producteur révise ses fichiers, les remplacer ensemble.
 - **Relectures** (`api/app/reviewed/`) : copies de `analyse/regroupements.csv` et `analyse/noms.csv`. Après une modification de l'analyse, les recopier ; `test.sh` refuse toute différence.
 
-Rythme prévu : une fois par semaine ; les données sont annuelles. Un import est refusé si le fichier est incomplet, s'il perd plus de 1 % de ses lignes ou de ses années utilisables, ou plus de 5 % des lignes d'une année. Alors :
+Rythme prévu : une fois par semaine ; les données sont annuelles. Un import est refusé si le fichier de fréquentation est incomplet, s'il perd plus de 1 % de ses lignes ou de ses années utilisables, ou plus de 5 % des lignes d'une année. Alors :
 
 - l'instantané précédent reste servi, et `stale` passe à vrai dans `/health` 14 jours après la dernière vérification réussie ;
 - l'erreur est écrite par la tâche d'import, avec ce qui a manqué ;
 - si le producteur a retiré ces lignes volontairement, vérifier puis changer `MAX_LOSS_PERCENT`.
+
+Muséofile (villes, domaines) ou le classeur 2001-2016 en panne n'arrête pas l'import : la copie en service est reprise avec ses dates, et la fréquentation avance. Le journal le dit, « source … du producteur inutilisable », et `last_checks` donne dans le bilan la dernière vérification réussie de chaque source. `stale` reste faux. Sans copie intacte en service, l'import échoue.
 
 ## Données et limites
 
