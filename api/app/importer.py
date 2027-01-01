@@ -325,6 +325,8 @@ def main() -> None:
         if len(sys.argv) != 3 or sys.argv[2] not in RESOURCES:
             raise SystemExit(f"Une seule source à la fois : --accept {' ou --accept '.join(RESOURCES)}")
         accepted = sys.argv[2]
+    elif sys.argv[1:]:
+        raise SystemExit(f"Commande inconnue : {' '.join(sys.argv[1:])}. Sans option, l'import ; sinon --accept SOURCE ou --restore [nom].")
     target = os.environ.get("SNAPSHOT")
     if target:  # run-jobs fournit le dossier et bascule lui-même
         with exclusive(data):

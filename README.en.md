@@ -36,6 +36,8 @@ Typefaces: Bodoni Moda 6.0.1 and Work Sans 6.0.2, SIL Open Font License 1.1.
 
 A source that lost too much is refused at every import, and the previous copy stays. If the publisher really changed it, `docker compose run --rm musees-en-regard-job-import python -m app.importer --accept SOURCE` takes it for one import. `SOURCE` is `attendance`, `catalogue` or `workbook`.
 
+Limit: the import sees what is missing, not what is wrong. Filled but wrong values get through, and so does a slow loss, under 5% of the records at each import.
+
 ## Restore
 
 `docker compose run --rm musees-en-regard-job-import python -m app.importer --restore` puts the previous snapshot back in service. `data.snapshot` in `/health` shows the change.

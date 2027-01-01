@@ -387,7 +387,7 @@ def test_accepting_does_not_take_an_unreadable_secondary_source(name, served, pr
     assert (served / f"current/sources/{source}.csv.gz").read_bytes() == kept
 
 
-@pytest.mark.parametrize("arguments", [["--accept"], ["--accept", "museofile"], ["--accept", "catalogue", "workbook"]])
+@pytest.mark.parametrize("arguments", [["--accept"], ["--accept", "museofile"], ["--accept", "catalogue", "workbook"], ["--accept=catalogue"], ["--acept", "catalogue"]])
 def test_accept_takes_one_known_source(arguments, served, producer, monkeypatch):
     with pytest.raises(SystemExit):
         run(monkeypatch, *arguments)

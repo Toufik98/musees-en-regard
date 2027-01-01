@@ -58,6 +58,8 @@ docker compose run --rm musees-en-regard-job-import python -m app.importer --acc
 
 Elle ne vaut que pour cette source et cet import ; la source acceptée sert ensuite de référence. Un fichier illisible, incomplet ou sans aucune ligne reste refusé. Un seul import à la fois : pendant un autre, la commande s'arrête aussitôt sans rien changer, et il faut la relancer. Pour revenir en arrière : [Restaurer](#restaurer).
 
+Limite : l'import voit ce qui manque, pas ce qui est faux. Des valeurs remplies mais fausses passent, comme une perte lente, sous 5 % des fiches à chaque import.
+
 ## Données et limites
 
 Ministère de la Culture, Licence Ouverte : [fréquentation des Musées de France](https://www.data.gouv.fr/datasets/frequentation-des-musees-de-france-1) et [Muséofile](https://www.data.gouv.fr/datasets/musees-de-france-base-museofile). Choix, mesures et biais : [docs/donnees.md](docs/donnees.md).
